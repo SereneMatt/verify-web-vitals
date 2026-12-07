@@ -1,7 +1,7 @@
 {
-  "name": "verify-web-vitals",
+  "name": "@serenematt/verify-web-vitals",
   "version": "0.1.0",
-  "description": "Measure Core Web Vitals on the journey you use for functional checks, and record one Playwright video per viewport that proves both.",
+  "description": "Measure Core Web Vitals along with functional checks, and record one verification video.",
   "license": "MIT",
   "author": "SereneMatt",
   "repository": {
@@ -14,9 +14,7 @@
     "verify-web-vitals-frame": "scripts/frame.mjs"
   },
   "files": [
-    "scripts",
-    "SKILL.md",
-    "GLOSSARY.md"
+    "scripts"
   ],
   "engines": {
     "node": ">=22"
@@ -33,5 +31,8 @@
   "devDependencies": {
     "oxfmt": "0.80.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.4.5",
+  "publishConfig": {
+    "access": "public"
+  }
 }

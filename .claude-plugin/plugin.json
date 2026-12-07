@@ -1,0 +1,12 @@
+{
+  "name": "verify-web-vitals",
+  "version": "0.1.0",
+  "description": "Measure Core Web Vitals along with functional checks, and record verification video.",
+  "author": {
+    "name": "SereneMatt",
+    "url": "https://github.com/SereneMatt"
+  },
+  "repository": "https://github.com/SereneMatt/verify-web-vitals",
+  "license": "MIT",
+  "keywords": ["web-vitals", "lcp", "inp", "cls", "performance", "verification", "playwright"]
+}

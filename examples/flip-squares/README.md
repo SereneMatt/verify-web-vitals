@@ -1,7 +1,5 @@
 # Squares
 
-Five rounded squares in a row. Hovering a square flips it over to show its number, 1 to 5; hovering it again flips it back. Reset turns every square face down.
-
 This is a showcase for the verify-web-vitals skill: [checks.js](checks.js) proves the criteria below, and [videos](videos) holds example evidence runs.
 
 | Criterion                                     | Check                      |
@@ -16,7 +14,7 @@ This is a showcase for the verify-web-vitals skill: [checks.js](checks.js) prove
 
 ## Run
 
-From the repo root (after `bun install` and `bunx playwright-core install chromium` in the skill folder):
+From the repo root:
 
 ```bash
 node scripts/record.mjs \

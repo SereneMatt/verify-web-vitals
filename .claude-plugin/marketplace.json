@@ -1,0 +1,14 @@
+{
+  "name": "serenematt",
+  "owner": {
+    "name": "SereneMatt",
+    "url": "https://github.com/SereneMatt"
+  },
+  "plugins": [
+    {
+      "name": "verify-web-vitals",
+      "source": "./",
+      "description": "Measure Core Web Vitals along with functional checks, and record verification video."
+    }
+  ]
+}

@@ -6,6 +6,15 @@
   webVitals.onLCP(report, { reportAllChanges: true });
   webVitals.onINP(report, { reportAllChanges: true });
   webVitals.onCLS(report, { reportAllChanges: true });
+  // web-vitals has no long-task metric. Long Animation Frames also cover load-time work no interaction overlaps.
+  if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
+    window.__verifyVitals['Long task'] = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        window.__verifyVitals['Long task'] = Math.max(window.__verifyVitals['Long task'], entry.duration);
+      }
+    }).observe({ type: 'long-animation-frame', buffered: true });
+  }
   // Registered after web-vitals so it sees each Event Timing batch after web-vitals has queued it.
   let lastInput = -1;
   let lastEntry = -1;
@@ -30,9 +39,16 @@
           setTimeout(poll, 16);
           return;
         }
-        // web-vitals processes INP entries when idle, which headless Chromium rarely is; any visibilitychange flushes them.
-        dispatchEvent(new Event('visibilitychange'));
-        resolve();
+        // Long Animation Frame and LCP entries are delivered only after the frame that ends the blocking work is presented.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            setTimeout(() => {
+              // web-vitals processes INP entries when idle, which headless Chromium rarely is; any visibilitychange flushes them.
+              dispatchEvent(new Event('visibilitychange'));
+              resolve();
+            })
+          )
+        );
       };
       poll();
     });

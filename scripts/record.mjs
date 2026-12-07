@@ -4,7 +4,7 @@ import path from 'node:path';
 import { benchmarkWidths, loadSavedBenchmarks, throttle } from './benchmark.mjs';
 import { evidenceRuns } from './journey.mjs';
 import { parseOptions } from './options.mjs';
-import { loadChromium, readExpression, setupHint, skillDir } from './playwright.mjs';
+import { launchChromium, readExpression, skillDir } from './playwright.mjs';
 import { printReport } from './report.mjs';
 import { loadVitals } from './vitals.mjs';
 
@@ -13,14 +13,7 @@ const verifySource = await readExpression(path.join(skillDir, 'scripts', 'verify
 const checksSource = await readExpression(options.checks);
 const vitals = await loadVitals();
 
-const chromium = loadChromium();
-let browser;
-try {
-  browser = await chromium.launch();
-} catch (error) {
-  console.error(`Chromium did not launch: ${error.message.split('\n')[0]}\n${setupHint}`);
-  process.exit(2);
-}
+const browser = await launchChromium();
 const { runs } = options;
 const conditions = [
   `${runs} benchmark ${runs === 1 ? 'run' : 'runs'} (cold cache)`,
