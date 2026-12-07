@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 
-const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget-lcp <ms>] [--budget-inp <ms>] [--budget-cls <score>] [--inp-not-applicable] [--no-video] [--reuse-benchmark] [--header <name: value>]... [--timezone <IANA zone>] [--locale <BCP 47>] [--ignore-https-errors] [--hide-consent]`;
+const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget-lcp <ms>] [--budget-inp <ms>] [--budget-cls <score>] [--budget-long-task <ms>] [--inp-not-applicable] [--no-video] [--reuse-benchmark] [--header <name: value>]... [--timezone <IANA zone>] [--locale <BCP 47>] [--ignore-https-errors] [--hide-consent]`;
 
 const parseHeaders = (raw) => {
   const headers = {};
@@ -30,6 +30,7 @@ export const parseOptions = () => {
       'budget-lcp': { type: 'string', default: '2500' },
       'budget-inp': { type: 'string', default: '200' },
       'budget-cls': { type: 'string', default: '0.1' },
+      'budget-long-task': { type: 'string', default: '200' },
       'inp-not-applicable': { type: 'boolean', default: false },
       'no-video': { type: 'boolean', default: false },
       'reuse-benchmark': { type: 'boolean', default: false },
@@ -62,7 +63,8 @@ export const parseOptions = () => {
     budgets: {
       LCP: Number(values['budget-lcp']),
       INP: Number(values['budget-inp']),
-      CLS: Number(values['budget-cls'])
+      CLS: Number(values['budget-cls']),
+      'Long task': Number(values['budget-long-task'])
     },
     inpNotApplicable: values['inp-not-applicable'],
     recordVideo,

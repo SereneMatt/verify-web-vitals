@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Playwright's bundled ffmpeg only encodes, so frames are read back by seeking the video in Chromium.
 import { readFile } from 'node:fs/promises';
-import { loadChromium } from './playwright.mjs';
+import { launchChromium } from './playwright.mjs';
 
 const [video, seconds, out] = process.argv.slice(2);
 if (!video || seconds === undefined || !out) {
@@ -9,9 +9,8 @@ if (!video || seconds === undefined || !out) {
   process.exit(2);
 }
 
-const chromium = loadChromium();
 const timeoutMs = 10_000;
-const browser = await chromium.launch();
+const browser = await launchChromium();
 try {
   const page = await browser.newPage();
   await page.setContent('<style>body{margin:0;background:#000}</style><video muted></video>');

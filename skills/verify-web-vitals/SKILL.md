@@ -8,15 +8,13 @@ disable-model-invocation: true
 
 Record one video per width in which every acceptance criterion is **verifiable** from the frames alone: a viewer reads the measured value and its ✅/❌ on screen, without trusting the narration. A clean run adds nothing visible to the page: it injects the vitals collector, plus the overlay and your checks in clean mode, which only drive the journey.
 
-`scripts/record.mjs` drives headless Chromium. The checks for each task are yours to write.
+The runner drives headless Chromium. The checks for each task are yours to write.
 
-## 1. Set up once
+## 1. Check Node
 
-In this skill's folder: `bun install`, then `bunx playwright-core install chromium`.
+The runner needs Node.js 22 or later and runs with `npx`. Its first run downloads the Chromium build it is pinned to, once per machine.
 
-Without a copy of the skill, `npx verify-web-vitals <options>` runs the same runner from npm, and `npx verify-web-vitals-frame` runs `frame.mjs`; install Chromium once with `npx -p verify-web-vitals playwright-core install chromium`, which matches the package's pinned Playwright.
-
-Done when both commands exit 0.
+Done when `node --version` prints v22 or later.
 
 ## 2. Map criteria to observables
 
@@ -41,7 +39,7 @@ For a layout-shift criterion, use `verify.layoutShifts(root)`. `performance.getE
 ## 4. Dry run
 
 ```sh
-node <skill-dir>/scripts/record.mjs --url <url> --widths 390,719,720,1440 --checks <checks.js> --wait-for '<selector>' --no-video
+npx --yes github:SereneMatt/verify-web-vitals#v0.1.0 --url <url> --widths 390,719,720,1440 --checks <checks.js> --wait-for '<selector>' --no-video
 ```
 
 It also saves `<out>/<width>px.png`, taken at the end of the journey, even when the journey fails.
@@ -57,10 +55,10 @@ Done when every width prints ✅ for every key and every required vital is avail
 The same command without `--no-video`, plus `--out <dir>`. The clean-run samples are saved to `<dir>/benchmark.json`, keyed by URL, viewport, `--wait-for`, run count, throttle, time zone, locale and a hash of the request headers. To re-record after changing only the evidence (overlay steps, pauses, check labels), add `--reuse-benchmark`: matching widths skip their clean runs and the conditions line says the results were reused. Do not reuse after changing the page or the journey. Read back the frames that carry visual criteria and the final vitals frame:
 
 ```sh
-node <skill-dir>/scripts/frame.mjs <dir>/390px.webm <seconds|end> <frame.png>
+npx --yes -p github:SereneMatt/verify-web-vitals#v0.1.0 verify-web-vitals-frame <dir>/390px.webm <seconds|end> <frame.png>
 ```
 
-Inspect every video at its recorded size: the benchmark rows must show median, worst, configured budget and matching status, or an explicit unavailable/not-applicable state. Verify that all three rows, conditions and final check results fit without clipping. Benchmark results appear at the end of the evidence run, after the checks; they come from the clean runs.
+Inspect every video at its recorded size: the benchmark rows must show median, worst, configured budget and matching status, or an explicit unavailable/not-applicable state. Verify that all four rows, conditions and final check results fit without clipping. Benchmark results appear at the end of the evidence run, after the checks; they come from the clean runs.
 
 Done when decoded frames from every video are readable and agree with the command-line results.
 
@@ -78,6 +76,7 @@ Report each video path, the per-width results with measured values, the vitals m
 | `--runs <n>`                                   | `3`, or `1` with `--no-video` | Clean runs per width; the report gives the median and worst                                                                        |
 | `--throttle`                                   | off                           | Clean runs only: Lighthouse's mobile preset (CPU 4×, 562.5ms latency, 1474.56/675 Kbps)                                            |
 | `--budget-lcp`, `--budget-inp`, `--budget-cls` | `2500`, `200`, `0.1`          | Budgets for the median; use the criterion's own when it is stricter                                                                |
+| `--budget-long-task`                           | `200`                         | Budget for the median longest Long Animation Frame, in ms                                                                          |
 | `--inp-not-applicable`                         | off                           | Explicitly exclude INP for an intentionally passive journey; other missing metrics still fail                                      |
 | `--no-video`                                   | off                           | Dry run; saves `<out>/<width>px.png` instead of a video                                                                            |
 | `--reuse-benchmark`                            | off                           | Reuse matching clean-run samples from `<out>/benchmark.json` instead of measuring again                                            |

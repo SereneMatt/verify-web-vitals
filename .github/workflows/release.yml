@@ -1,0 +1,44 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag, package, plugin and runner pins share one version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          status=0
+          for file in package.json .claude-plugin/plugin.json; do
+            found="$(jq -r .version "$file")"
+            if [ "$found" != "$version" ]; then
+              echo "::error file=$file::version $found, tag $GITHUB_REF_NAME"
+              status=1
+            fi
+          done
+          pins="$(grep -ohE 'github:SereneMatt/verify-web-vitals#v[0-9.]+|@serenematt/verify-web-vitals@[0-9.]+' skills/verify-web-vitals/SKILL.md README.md | sed -E 's/.*[#@]v?//' | sort -u)"
+          if [ "$pins" != "$version" ]; then
+            echo "::error::runner pins in SKILL.md and README.md are [$pins], tag $GITHUB_REF_NAME"
+            status=1
+          fi
+          exit $status
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright-core install --with-deps chromium
+      - run: bun run test
+      - run: npm install -g npm@^11.5.1
+      - run: npm publish
