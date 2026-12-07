@@ -25,11 +25,11 @@
     "format:check": "oxfmt --check"
   },
   "dependencies": {
-    "playwright-core": "1.65.1",
+    "playwright-core": "1.65.2",
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
-    "oxfmt": "0.80.0"
+    "oxfmt": "0.82.0"
   },
   "packageManager": "bun@1.4.5",
   "publishConfig": {
