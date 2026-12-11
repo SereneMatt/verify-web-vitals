@@ -14,7 +14,7 @@ A journey that displays acceptance-check results and the measurements from bench
 The sequence of page interactions used for both performance measurement and acceptance checks.
 
 **Long task**:
-The longest Long Animation Frame in a journey, load included. A frame can hold several tasks plus style and layout, so it is at least as long as the longest single task.
+The most main-thread work in one Long Animation Frame in a journey, load included: the frame's blocking duration plus 50ms. A frame held open only by render-blocking downloads has no blocking duration, so it is not a Long task however long it lasts. Printed with the frame's top scripts by invoker or source URL.
 
 **Not applicable**:
 An explicit exclusion of a metric that does not apply to the chosen journey. It is distinct from a required measurement being unavailable.

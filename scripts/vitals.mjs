@@ -59,6 +59,10 @@ export const summarizeVitals = (samples, { budgets, inpNotApplicable }) =>
     const mid = median(measured);
     const worst = Math.max(...measured);
     const pass = mid <= budget;
+    const typical = samples.reduce((closest, sample) =>
+      Math.abs(sample[name] - mid) < Math.abs(closest[name] - mid) ? sample : closest
+    );
+    const source = typical[`${name} source`] ? ` · ${typical[`${name} source`]}` : '';
     return {
       name,
       status: 'measured',
@@ -66,6 +70,6 @@ export const summarizeVitals = (samples, { budgets, inpNotApplicable }) =>
       worst,
       budget,
       pass,
-      text: `${name} ${format(name, mid)} median / ${format(name, worst)} worst ${budgetText} ${pass ? '✅' : '❌'}`
+      text: `${name} ${format(name, mid)} median / ${format(name, worst)} worst ${budgetText} ${pass ? '✅' : '❌'}${source}`
     };
   });

@@ -11,7 +11,19 @@
     window.__verifyVitals['Long task'] = 0;
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        window.__verifyVitals['Long task'] = Math.max(window.__verifyVitals['Long task'], entry.duration);
+        // A frame stays open while render-blocking resources download, so duration counts idle waiting; blockingDuration only counts work past 50ms.
+        const busy = entry.blockingDuration > 0 ? entry.blockingDuration + 50 : 0;
+        if (busy > window.__verifyVitals['Long task']) {
+          window.__verifyVitals['Long task'] = busy;
+          window.__verifyVitals['Long task source'] = entry.scripts
+            .toSorted((a, b) => b.duration - a.duration)
+            .slice(0, 3)
+            .map((script) => {
+              const file = script.sourceURL.split(/[?#]/)[0].split('/').pop();
+              return `${[file, script.invoker].filter(Boolean).join(' ← ')} ${Math.round(script.duration)}ms`;
+            })
+            .join(', ');
+        }
       }
     }).observe({ type: 'long-animation-frame', buffered: true });
   }

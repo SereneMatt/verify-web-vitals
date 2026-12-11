@@ -106,3 +106,17 @@ test('verify.layoutShifts reports each shift with the elements that moved', () =
     assert.match(stdout, /✅ shifts — .*p#content\.body\.copy/);
     assert.match(stdout, /above banner — 0\n/);
   }));
+
+test('a missing checks file exits 2 with usage instead of a stack trace', async () => {
+  const error = await exec(process.execPath, [
+    'scripts/record.mjs',
+    '--url',
+    page('<h1>Hello</h1>'),
+    '--widths',
+    '390',
+    '--checks',
+    'missing-checks.js'
+  ]).catch((failure) => failure);
+  assert.equal(error.code, 2);
+  assert.match(error.stderr, /--checks missing-checks\.js not found\nUsage:/);
+});
