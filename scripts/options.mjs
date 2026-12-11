@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget-lcp <ms>] [--budget-inp <ms>] [--budget-cls <score>] [--budget-long-task <ms>] [--inp-not-applicable] [--no-video] [--reuse-benchmark] [--header <name: value>]... [--timezone <IANA zone>] [--locale <BCP 47>] [--ignore-https-errors] [--hide-consent]`;
@@ -44,6 +45,10 @@ export const parseOptions = () => {
 
   if (!values.url || !values.widths || !values.checks) {
     console.error(usage);
+    process.exit(2);
+  }
+  if (!existsSync(values.checks)) {
+    console.error(`--checks ${values.checks} not found\n${usage}`);
     process.exit(2);
   }
 

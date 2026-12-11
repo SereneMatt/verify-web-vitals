@@ -1,45 +1,72 @@
 # verify-web-vitals
 
-A tool to help agents record LCP, INP, CLS and the longest main-thread task alongside functional checks.
+A tool to help agents record LCP, INP, CLS and the longest main-thread task.
 
 https://github.com/user-attachments/assets/eb4dbbc8-9e6a-4405-8102-f5ba9d2948cd
 
 ---
 
-## When to use this tool
+## When To Use This Tool
 
-When you would like to
+When you would like to verify functional requirements along with Core Web Vitals
 
-- verify functional requirements, or
-- measure Core Web Vitals
+## Installation
 
-## How To Install
+### Plugin
 
-Copy [`skills/verify-web-vitals`](./skills/verify-web-vitals) into your agent's skills folder, then ask your agent to run the `verify-web-vitals` skill.
-
-The repository is also a plugin marketplace:
+In Claude Code, run:
 
 ```text
 /plugin marketplace add SereneMatt/verify-web-vitals
 /plugin install verify-web-vitals@serenematt
 ```
 
-## How To Use
+Then start it with `/verify-web-vitals:verify-web-vitals`, followed by what you want verified:
+
+```text
+/verify-web-vitals:verify-web-vitals LCP of https://your-site.com stays under 2.5 s on mobile
+```
+
+### Copy the skill
+
+Copy [`skills/verify-web-vitals`](./skills/verify-web-vitals) into your agent's skills folder. Then type `/verify-web-vitals`.
+
+## Quick Start
+
+The runner needs a list of things to verify. Save this as `checks.js`:
+
+```js
+(verify) => {
+  verify.check('page has a heading', () => {
+    const h1 = document.querySelector('h1');
+    return { pass: !!h1, detail: h1?.textContent.trim() ?? 'no h1' };
+  });
+
+  return async () => {
+    await verify.pause(3000);
+  };
+};
+```
+
+Then run:
 
 ```bash
 npx --yes github:SereneMatt/verify-web-vitals#v0.1.0 \
   --url https://your-site.com \
-  --widths 390,719,720,1440 \
+  --widths 390,1440 \
   --checks ./checks.js \
-  --wait-for '[data-ready]' \
-  --out ./output
+  --wait-for h1 \
+  --throttle \
+  --inp-not-applicable \
+  --no-video
 ```
 
-The first run downloads the Chromium build the runner is pinned to, once per machine.
+- `--throttle` emulates Lighthouse's mobile network and CPU.
+- `--wait-for` must match an element on the page, or the run waits and fails.
+
+The exit code is 0 only when every check and every vital passes.
 
 ## Core Web Vitals
-
-Measured from **benchmark runs** of the exact same user journey:
 
 | Metric | Good (default budget) |
 | ------ | --------------------- |
@@ -47,13 +74,11 @@ Measured from **benchmark runs** of the exact same user journey:
 | INP    | ≤ 200 ms              |
 | CLS    | ≤ 0.1                 |
 
-The longest main-thread task, which the web-vitals library does not measure, is measured on the same benchmark runs:
-
 | Metric    | Good (default budget) |
 | --------- | --------------------- |
 | Long task | ≤ 200 ms              |
 
-It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming), load included, so it catches hydration and third-party script work that no interaction overlaps. The 200 ms default matches INP's "good" threshold: a task that long delays any input that lands during it past that threshold. Pass `--budget-long-task 50` for the spec's definition of a long task.
+It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming), load included, so it catches hydration and third-party script work that no interaction overlaps. The 200 ms default matches INP's "good" threshold: a task that long delays any input that lands during it past that threshold.
 
 Add `--no-video` for a dry run: it prints each check's measured value and saves `<out>/<width>px.png`.
 
@@ -62,10 +87,6 @@ To read a frame back from a recording:
 ```bash
 npx --yes -p github:SereneMatt/verify-web-vitals#v0.1.0 verify-web-vitals-frame output/390px.webm end final.png
 ```
-
-## Requirements
-
-- Node.js 22 or later
 
 ## License
 

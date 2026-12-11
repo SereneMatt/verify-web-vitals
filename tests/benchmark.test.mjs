@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import http from 'node:http';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,12 +10,12 @@ import { chromium } from 'playwright-core';
 
 const exec = promisify(execFile);
 
-async function withRecorder(html, fn) {
+async function withRecorder(html, fn, url = 'data:text/html,' + encodeURIComponent(html)) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'verify-vitals-test-'));
   try {
     const checks = path.join(dir, 'checks.js');
     await writeFile(checks, "(verify) => { verify.check('content', () => ({pass: true})); }");
-    const args = ['scripts/record.mjs', '--url', 'data:text/html,' + encodeURIComponent(html)];
+    const args = ['scripts/record.mjs', '--url', url];
     args.push('--widths', '390', '--checks', checks, '--runs', '1', '--no-video', '--out', dir);
     await fn((...extra) => exec(process.execPath, [...args, ...extra]));
   } finally {
@@ -73,6 +74,33 @@ test('a long main-thread task fails the default budget and passes a custom one',
       });
       const relaxed = await run('--inp-not-applicable', '--budget-long-task', '1000');
       assert.match(relaxed.stdout, /INP Not applicable/);
-      assert.match(relaxed.stdout, /Long task \d+ms median .*≤1000ms ✅/);
+      assert.match(relaxed.stdout, /Long task \d+ms median .*≤1000ms ✅ · .+ \d{3}ms/);
     }
   ));
+
+test('a frame held open by a render-blocking stylesheet is not a long task', async () => {
+  const server = http.createServer((request, response) => {
+    if (request.url === '/slow.css') {
+      setTimeout(() => response.end('h1 { color: teal; }'), 800);
+      return;
+    }
+    response.setHeader('content-type', 'text/html');
+    response.end(
+      '<script>document.title = "idle";</script><link rel="stylesheet" href="/slow.css"><h1>Idle fixture</h1>'
+    );
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  try {
+    await withRecorder(
+      '',
+      async (run) => {
+        const { stdout } = await run('--inp-not-applicable');
+        const [, measured] = stdout.match(/Long task (\d+)ms median/);
+        assert.ok(Number(measured) < 200, `${measured}ms`);
+      },
+      `http://localhost:${server.address().port}/`
+    );
+  } finally {
+    server.close();
+  }
+});
