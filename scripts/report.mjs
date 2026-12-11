@@ -1,3 +1,24 @@
+import { writeFile } from 'node:fs/promises';
+
+const rowFailed = ({ results, vitals }) => {
+  const outcomes = Object.values(results);
+  return outcomes.length === 0 || outcomes.some(({ pass }) => pass !== true) || vitals.some((vital) => !vital.pass);
+};
+
+export const writeReport = (file, rows) => {
+  const report = {
+    recordedAt: new Date().toISOString(),
+    pass: !rows.some(rowFailed),
+    widths: rows.map(({ width, conditions, results, vitals }) => ({
+      width,
+      conditions,
+      checks: Object.entries(results).map(([name, { pass, detail }]) => ({ name, pass, detail })),
+      vitals: vitals.map(({ text, ...vital }) => vital)
+    }))
+  };
+  return writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
+};
+
 export const printReport = (rows) => {
   let failed = false;
   let printed;
@@ -7,8 +28,7 @@ export const printReport = (rows) => {
       printed = conditions;
     }
     const entries = Object.entries(results);
-    failed ||=
-      entries.length === 0 || entries.some(([, { pass }]) => pass !== true) || vitals.some((vital) => !vital.pass);
+    failed ||= rowFailed({ results, vitals });
     console.log(entries.length === 0 ? `${width}px  no results ❌` : `${width}px`);
     for (const [key, { pass, detail }] of entries) {
       console.log(`       ${pass === true ? '✅' : '❌'} ${key}${detail === undefined ? '' : ` — ${detail}`}`);

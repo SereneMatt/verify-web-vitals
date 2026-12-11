@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -120,3 +120,38 @@ test('a missing checks file exits 2 with usage instead of a stack trace', async 
   assert.equal(error.code, 2);
   assert.match(error.stderr, /--checks missing-checks\.js not found\nUsage:/);
 });
+
+test('--json writes each width with its conditions, checks and vitals', () =>
+  withDir(async (dir) => {
+    const file = path.join(dir, 'report.json');
+    await dryRun(
+      dir,
+      `(verify) => {
+        verify.check('heading text', () => ({ pass: true, detail: 'reads Hello' }));
+        verify.check('width', () => ({ pass: false, detail: '412px > 390px' }));
+        return async () => {};
+      }`,
+      ['--url', page('<h1>Hello</h1>'), '--json', file, '--budget-cls', '0']
+    );
+    const report = JSON.parse(await readFile(file, 'utf8'));
+    assert.equal(report.pass, false);
+    assert.match(report.recordedAt, /^\d{4}-\d\d-\d\dT/);
+    const [row] = report.widths;
+    assert.equal(row.width, 390);
+    assert.match(row.conditions, /^1 benchmark run \(cold cache\) · not throttled · headless Chromium /);
+    assert.deepEqual(row.checks, [
+      { name: 'heading text', pass: true, detail: 'reads Hello' },
+      { name: 'width', pass: false, detail: '412px > 390px' }
+    ]);
+    assert.deepEqual(
+      row.vitals.map(({ name, status }) => [name, status]),
+      [
+        ['LCP', 'measured'],
+        ['INP', 'not-applicable'],
+        ['CLS', 'measured'],
+        ['Long task', 'measured']
+      ]
+    );
+    const cls = row.vitals.find((vital) => vital.name === 'CLS');
+    assert.deepEqual(cls, { name: 'CLS', status: 'measured', median: 0, worst: 0, budget: 0, pass: true });
+  }));
