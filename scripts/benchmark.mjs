@@ -62,7 +62,7 @@ const benchmarkRuns = async (session, width) => {
       await page.addInitScript({ content: vitalsScript });
       await runJourney(page, session, 'clean');
       await page.evaluate('window.__verifyVitalsSettled(1000)');
-      samples.push(await page.evaluate('window.__verifyVitals'));
+      samples.push(await page.evaluate('window.__verifySample()'));
     } catch (error) {
       samples.push({});
       console.error(`${width}px clean run ${run + 1}: ${error.message}`);

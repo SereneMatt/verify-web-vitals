@@ -197,6 +197,10 @@
       }
       return window.verifyAct(action, selector, target);
     },
+    timing: (name, ms) => {
+      window.__verifyTimings ??= {};
+      window.__verifyTimings[name] = ms;
+    },
     hide: (selector) => {
       document.head.insertAdjacentHTML('beforeend', `<style>${selector}{display:none!important}</style>`);
     },

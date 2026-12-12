@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import http from 'node:http';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -155,3 +156,48 @@ test('--json writes each width with its conditions, checks and vitals', () =>
     const cls = row.vitals.find((vital) => vital.name === 'CLS');
     assert.deepEqual(cls, { name: 'CLS', status: 'measured', median: 0, worst: 0, budget: 0, pass: true });
   }));
+
+test('verify.timing reports the median and worst of a journey duration across benchmark runs', () =>
+  withDir(async (dir) => {
+    const file = path.join(dir, 'report.json');
+    const stdout = await dryRun(
+      dir,
+      `(verify) => {
+        verify.check('heading', () => ({ pass: true }));
+        return async () => { verify.timing('image ready', 42); };
+      }`,
+      ['--url', page('<h1>Hello</h1>'), '--json', file, '--runs', '2']
+    );
+    assert.match(stdout, /image ready 42ms median \/ 42ms worst/);
+    const [row] = JSON.parse(await readFile(file, 'utf8')).widths;
+    assert.deepEqual(row.timings, [{ name: 'image ready', status: 'measured', median: 42, worst: 42, pass: true }]);
+  }));
+
+test('a timing that a benchmark run does not record fails as unavailable', async () => {
+  let requests = 0;
+  const server = http.createServer((request, response) => {
+    requests += 1;
+    response.setHeader('content-type', 'text/html');
+    response.end(`<h1 data-record="${requests === 1}">Hello</h1>`);
+  });
+  await new Promise((resolve) => server.listen(0, resolve));
+  try {
+    await withDir(async (dir) => {
+      const stdout = await dryRun(
+        dir,
+        `(verify) => {
+          verify.check('heading', () => ({ pass: true }));
+          return async () => {
+            if (document.querySelector('h1').dataset.record === 'true') {
+              verify.timing('image ready', 42);
+            }
+          };
+        }`,
+        ['--url', `http://localhost:${server.address().port}/`, '--runs', '2']
+      );
+      assert.match(stdout, /image ready unavailable in 1\/2 runs ❌/);
+    });
+  } finally {
+    server.close();
+  }
+});

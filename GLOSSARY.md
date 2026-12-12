@@ -13,6 +13,9 @@ A journey that displays acceptance-check results and the measurements from bench
 **Journey**:
 The sequence of page interactions used for both performance measurement and acceptance checks.
 
+**Timing**:
+A duration the journey measures and records with `verify.timing`. Each benchmark run records one, and the report gives the median and worst. Unlike a vital, it has no budget.
+
 **Long task**:
 The most main-thread work in one Long Animation Frame in a journey, load included: the frame's blocking duration plus 50ms. A frame held open only by render-blocking downloads has no blocking duration, so it is not a Long task however long it lasts. Printed with the frame's top scripts by invoker or source URL.
 
