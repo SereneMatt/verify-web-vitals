@@ -2,6 +2,17 @@
   window.__verifyVitals = {};
   const report = (metric) => {
     window.__verifyVitals[metric.name] = metric.value;
+    if (metric.name === 'LCP') {
+      const { target, url, timeToFirstByte, resourceLoadDelay, resourceLoadDuration, elementRenderDelay } =
+        metric.attribution;
+      window.__verifyVitals['LCP source'] = [
+        target || 'unknown element',
+        url,
+        `TTFB ${Math.round(timeToFirstByte)}ms, load delay ${Math.round(resourceLoadDelay)}ms, load time ${Math.round(resourceLoadDuration)}ms, render delay ${Math.round(elementRenderDelay)}ms`
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
   };
   webVitals.onLCP(report, { reportAllChanges: true });
   webVitals.onINP(report, { reportAllChanges: true });

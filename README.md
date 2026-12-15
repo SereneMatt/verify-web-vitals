@@ -64,7 +64,7 @@ npx --yes github:SereneMatt/verify-web-vitals#v0.1.0 \
 - `--throttle` emulates Lighthouse's mobile network and CPU.
 - `--wait-for` must match an element on the page, or the run waits and fails.
 
-The exit code is 0 only when every check and every vital passes.
+With `--no-video` and one benchmark run (the dry-run default), only checks decide the exit code. Each vital is marked `1 sample, indicative`. Use `--no-video --runs 3` or record a video to enforce budgets and require all applicable vitals.
 
 ## Core Web Vitals
 
@@ -79,6 +79,8 @@ The exit code is 0 only when every check and every vital passes.
 | Long task | ≤ 200 ms              |
 
 It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming), load included, so it catches hydration and third-party script work that no interaction overlaps. The 200 ms default matches INP's "good" threshold: a task that long delays any input that lands during it past that threshold.
+
+The LCP line identifies the element and its resource URL when available, followed by TTFB, load delay, load time and render delay from the run closest to the median.
 
 Add `--no-video` for a dry run: it prints each check's measured value and saves `<out>/<width>px.png`.
 

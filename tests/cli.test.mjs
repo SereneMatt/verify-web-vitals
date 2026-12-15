@@ -9,7 +9,7 @@ import test from 'node:test';
 const exec = promisify(execFile);
 const page = (html) => 'data:text/html,' + encodeURIComponent(html);
 
-const dryRun = async (dir, checks, extra = []) => {
+const dryRun = async (dir, checks, extra = [], expectedExit = 0) => {
   const file = path.join(dir, 'checks.js');
   await writeFile(file, checks);
   const args = [
@@ -26,11 +26,9 @@ const dryRun = async (dir, checks, extra = []) => {
     dir,
     ...extra
   ];
-  try {
-    return (await exec(process.execPath, args)).stdout;
-  } catch (error) {
-    return error.stdout;
-  }
+  const result = await exec(process.execPath, args).catch((error) => error);
+  assert.equal(result.code ?? 0, expectedExit, result.stderr);
+  return result.stdout;
 };
 
 const withDir = async (run) => {
@@ -51,7 +49,8 @@ test('each check prints its measured detail next to its status', () =>
         verify.check('width', () => ({ pass: false, detail: '412px > 390px' }));
         return async () => { await verify.logSettled('settled', () => ({ pass: true, detail: '3 items' })); };
       }`,
-      ['--url', page('<h1>Hello</h1>')]
+      ['--url', page('<h1>Hello</h1>')],
+      1
     );
     assert.match(stdout, /✅ heading text — reads Hello/);
     assert.match(stdout, /❌ width — 412px > 390px/);

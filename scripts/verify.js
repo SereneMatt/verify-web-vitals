@@ -109,20 +109,27 @@
       label.textContent = vital.name;
       const value = document.createElement('span');
       value.style.cssText = 'font-weight:700; font-size:18px; text-align:right;';
-      value.style.color = vital.status === 'not-applicable' ? '#9ca3af' : vital.pass ? '#4ade80' : '#f87171';
+      value.style.color =
+        vital.status === 'not-applicable' || vital.status === 'indicative'
+          ? '#9ca3af'
+          : vital.pass
+            ? '#4ade80'
+            : '#f87171';
       value.textContent =
-        vital.status === 'not-applicable'
-          ? 'Not applicable'
-          : vital.status === 'unavailable'
-            ? 'Unavailable ❌'
-            : `${formatVital(vital.name, vital.median)} ${vital.pass ? '✅' : '❌'}`;
+        vital.status === 'indicative'
+          ? vital.value
+          : vital.status === 'not-applicable'
+            ? 'Not applicable'
+            : vital.status === 'unavailable'
+              ? 'Unavailable ❌'
+              : `${formatVital(vital.name, vital.median)} ${vital.pass ? '✅' : '❌'}`;
       main.append(label, value);
       const detail = document.createElement('div');
       detail.style.cssText = 'font-size:11px; color:#9ca3af; margin-top:3px; overflow-wrap:anywhere;';
       detail.textContent =
         vital.status === 'measured'
           ? `median · ${formatVital(vital.name, vital.worst)} worst · budget ≤${vital.budget}${vital.name === 'CLS' ? '' : 'ms'}`
-          : vital.text;
+          : (vital.detail ?? vital.text);
       row.append(main, detail);
       vitalsContainer.append(row);
     }
