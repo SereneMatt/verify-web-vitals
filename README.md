@@ -2,7 +2,7 @@
 
 A tool to help agents record LCP, INP, CLS and the longest main-thread task.
 
-https://github.com/user-attachments/assets/eb4dbbc8-9e6a-4405-8102-f5ba9d2948cd
+Watch the flip-squares example: [390px](./examples/flip-squares/videos/390px.webm) · [1440px](./examples/flip-squares/videos/1440px.webm)
 
 ---
 
