@@ -48,7 +48,9 @@ Every check prints its `detail` next to its ✅ or ❌.
 
 `--wait-for` is the element your checks query first.
 
-Done when every width prints ✅ for every key and every required vital is available, with any INP exclusion reported, or each ❌ is a real defect you can explain in the criterion's unit. An unavailable required vital is a ❌. INP needs a qualifying interaction such as a click or keypress. For an intentionally passive journey, explicitly add `--inp-not-applicable` and report that exclusion; INP displays “Not applicable” and does not fail verification. The exit code is 0 only when all criteria and required vitals pass.
+Done when every width prints ✅ for every key or each ❌ is a real defect you can explain in the criterion's unit. With `--no-video` and one run (the default), each vital is marked `1 sample, indicative`. Only checks decide the exit code. Confirm a suspected performance issue with `--runs 3` before treating it as a defect.
+
+With multiple runs or a recording, every check and required vital must pass. An unavailable required vital is a ❌. INP needs a qualifying interaction such as a click or keypress. For an intentionally passive journey, explicitly add `--inp-not-applicable` and report that exclusion; INP displays “Not applicable” and does not fail verification.
 
 ## 5. Record and report
 
@@ -62,7 +64,7 @@ Inspect every video at its recorded size: the benchmark rows must show median, w
 
 Done when decoded frames from every video are readable and agree with the command-line results.
 
-Report each video path, the per-width results with measured values, the vitals medians, worst values and conditions line, every hidden widget, and each criterion you could only partly prove. The vitals are lab values under the printed conditions; Google assesses Core Web Vitals at the 75th percentile of real-user page loads.
+Report each video path, the per-width results with measured values, the vitals medians, worst values and conditions line, every hidden widget, and each criterion you could only partly prove. Include the LCP selector, resource URL when present, and timing breakdown from the run closest to the median. The vitals are lab values under the printed conditions; Google assesses Core Web Vitals at the 75th percentile of real-user page loads.
 
 ## Runner options
 

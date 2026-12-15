@@ -6,6 +6,22 @@ on:
   pull_request:
 
 jobs:
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runner pins match the package and a published tag
+        run: |
+          version="$(jq -er .version package.json)"
+          for file in README.md skills/verify-web-vitals/SKILL.md; do
+            pins="$(grep -oE '(github:SereneMatt/verify-web-vitals#v|@serenematt/verify-web-vitals@)[^[:space:]`)]+' "$file" | sed -E 's/.*(#v|@)//' | sort -u)"
+            if [ "$pins" != "$version" ]; then
+              echo "::error file=$file::Expected runner version $version, found [$pins]"
+              exit 1
+            fi
+          done
+          git ls-remote --exit-code --tags origin "v$version"
+
   test:
     runs-on: ubuntu-latest
     steps:
