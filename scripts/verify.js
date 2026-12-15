@@ -109,27 +109,22 @@
       label.textContent = vital.name;
       const value = document.createElement('span');
       value.style.cssText = 'font-weight:700; font-size:18px; text-align:right;';
-      value.style.color =
-        vital.status === 'not-applicable' || vital.status === 'indicative'
-          ? '#9ca3af'
-          : vital.pass
-            ? '#4ade80'
-            : '#f87171';
-      value.textContent =
-        vital.status === 'indicative'
-          ? vital.value
-          : vital.status === 'not-applicable'
-            ? 'Not applicable'
-            : vital.status === 'unavailable'
-              ? 'Unavailable ❌'
-              : `${formatVital(vital.name, vital.median)} ${vital.pass ? '✅' : '❌'}`;
       main.append(label, value);
       const detail = document.createElement('div');
       detail.style.cssText = 'font-size:11px; color:#9ca3af; margin-top:3px; overflow-wrap:anywhere;';
-      detail.textContent =
-        vital.status === 'measured'
-          ? `median · ${formatVital(vital.name, vital.worst)} worst · budget ≤${vital.budget}${vital.name === 'CLS' ? '' : 'ms'}`
-          : (vital.detail ?? vital.text);
+      if (vital.status === 'measured') {
+        value.style.color = vital.pass ? '#4ade80' : '#f87171';
+        value.textContent = `${formatVital(vital.name, vital.median)} ${ok(vital.pass)}`;
+        detail.textContent = `median · ${formatVital(vital.name, vital.worst)} worst · budget ≤${vital.budget}${vital.name === 'CLS' ? '' : 'ms'}`;
+      } else if (vital.status === 'unavailable') {
+        value.style.color = '#f87171';
+        value.textContent = 'Unavailable ❌';
+        detail.textContent = vital.text;
+      } else {
+        value.style.color = '#9ca3af';
+        value.textContent = vital.value ?? 'Not applicable';
+        detail.textContent = vital.detail ?? vital.text;
+      }
       row.append(main, detail);
       vitalsContainer.append(row);
     }
