@@ -4,8 +4,6 @@ A tool to help agents record LCP, INP, CLS and the longest main-thread task.
 
 https://github.com/user-attachments/assets/ab91bc92-d61b-4833-b5ec-e2feddec6bcb
 
-Watch the flip-squares example: [390px](./examples/flip-squares/videos/390px.webm) · [1440px](./examples/flip-squares/videos/1440px.webm)
-
 ---
 
 ## When To Use This Tool
@@ -14,24 +12,35 @@ When you would like to verify functional requirements along with Core Web Vitals
 
 ## Installation
 
-### Plugin
+Choose your agent below, then ask it to verify a page. For example:
 
-In Claude Code, run:
+> Use verify-web-vitals to check that LCP stays under 2.5 seconds at 390px on https://your-site.com.
+
+### Codex
+
+Run in your terminal:
+
+```sh
+codex plugin marketplace add SereneMatt/verify-web-vitals
+codex plugin add verify-web-vitals@serenematt
+```
+
+In Codex, type `$` and select `verify-web-vitals`.
+
+### Claude Code
+
+Run inside Claude Code:
 
 ```text
 /plugin marketplace add SereneMatt/verify-web-vitals
 /plugin install verify-web-vitals@serenematt
 ```
 
-Then start it with `/verify-web-vitals:verify-web-vitals`, followed by what you want verified:
+Start your request with `/verify-web-vitals:verify-web-vitals`.
 
-```text
-/verify-web-vitals:verify-web-vitals LCP of https://your-site.com stays under 2.5 s on mobile
-```
+### Other agents
 
-### Copy the skill
-
-Copy [`skills/verify-web-vitals`](./skills/verify-web-vitals) into your agent's skills folder. Then type `/verify-web-vitals`.
+Copy the entire [`verify-web-vitals`](./skills/verify-web-vitals) folder into your agent's skills directory. For agents that support `.agents/skills/`, the project path is `.agents/skills/verify-web-vitals/SKILL.md`.
 
 ## Quick Start
 
