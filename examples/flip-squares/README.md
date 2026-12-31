@@ -1,6 +1,6 @@
 # Squares
 
-This is a showcase for the verify-web-vitals skill: [checks.js](checks.js) proves the criteria below, and [videos](videos) holds example evidence runs.
+This is a showcase for the `verify-web-vitals` skill: [checks.js](checks.js) proves the criteria below, and [videos](videos) holds example evidence runs.
 
 | Criterion                                     | Check                      |
 | --------------------------------------------- | -------------------------- |
