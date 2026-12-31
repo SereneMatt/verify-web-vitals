@@ -13,7 +13,7 @@ jobs:
       - name: Runner pins match the package and a published tag
         run: |
           version="$(jq -er .version package.json)"
-          for file in README.md skills/verify/SKILL.md; do
+          for file in README.md skills/check/SKILL.md; do
             pins="$(grep -oE '(github:SereneMatt/verify-web-vitals#v|@serenematt/verify-web-vitals@)[^[:space:]`)]+' "$file" | sed -E 's/.*(#v|@)//' | sort -u)"
             if [ "$pins" != "$version" ]; then
               echo "::error file=$file::Expected runner version $version, found [$pins]"

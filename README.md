@@ -25,7 +25,7 @@ codex plugin marketplace add SereneMatt/verify-web-vitals
 codex plugin add verify-web-vitals@serenematt
 ```
 
-In Codex, type `$` and select the `verify` skill from the `verify-web-vitals` plugin.
+In Codex, type `$` and select the `check` skill from the `verify-web-vitals` plugin.
 
 ### Claude Code
 
@@ -36,11 +36,11 @@ Run inside Claude Code:
 /plugin install verify-web-vitals@serenematt
 ```
 
-Start your request with `/verify-web-vitals:verify`.
+Start your request with `/verify-web-vitals:check`.
 
 ### Other agents
 
-Copy the entire [`verify`](./skills/verify) folder into your agent's skills directory. For agents that support `.agents/skills/`, the project path is `.agents/skills/verify/SKILL.md`.
+Copy the entire [`check`](./skills/check) folder into your agent's skills directory. For agents that support `.agents/skills/`, the project path is `.agents/skills/check/SKILL.md`.
 
 ## Quick Start
 
@@ -107,4 +107,4 @@ npx --yes -p github:SereneMatt/verify-web-vitals#v0.1.0 verify-web-vitals-frame 
 
 ---
 
-Full skill contract, check authoring rules, runner options, and reporting requirements live in [SKILL.md](./skills/verify/SKILL.md).
+Full skill contract, check authoring rules, runner options, and reporting requirements live in [SKILL.md](./skills/check/SKILL.md).
