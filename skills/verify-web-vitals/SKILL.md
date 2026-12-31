@@ -1,5 +1,5 @@
 ---
-name: check
+name: verify-web-vitals
 description: Measure Core Web Vitals and record headless videos, one per viewport width, that prove a page meets its acceptance criteria.
 disable-model-invocation: true
 ---
