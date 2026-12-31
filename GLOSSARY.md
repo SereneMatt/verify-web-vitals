@@ -13,6 +13,15 @@ A journey that displays acceptance-check results and the measurements from bench
 **Journey**:
 The sequence of page interactions used for both performance measurement and acceptance checks.
 
+**Check**:
+An acceptance criterion the journey asserts about the page, such as a heading being present.
+
+**Budget**:
+The threshold a vital must stay within to pass. Each vital has a default budget the user can override. A single benchmark run without a video shows it but does not apply it.
+
+**Runner failure**:
+A run that could not decide pass or fail, such as bad options, a missing checks file or a browser that would not launch. A benchmark run that fails only leaves its vitals unavailable.
+
 **Timing**:
 A duration the journey measures and records with `verify.timing`. Each benchmark run records one, and the report gives the median and worst. Unlike a vital, it has no budget.
 
