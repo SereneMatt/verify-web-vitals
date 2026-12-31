@@ -38,6 +38,7 @@
       }
     }).observe({ type: 'long-animation-frame', buffered: true });
   }
+  window.__verifySample = () => ({ ...window.__verifyVitals, timings: window.__verifyTimings ?? {} });
   // Registered after web-vitals so it sees each Event Timing batch after web-vitals has queued it.
   let lastInput = -1;
   let lastEntry = -1;

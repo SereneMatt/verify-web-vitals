@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget-lcp <ms>] [--budget-inp <ms>] [--budget-cls <score>] [--budget-long-task <ms>] [--inp-not-applicable] [--no-video] [--reuse-benchmark] [--header <name: value>]... [--timezone <IANA zone>] [--locale <BCP 47>] [--ignore-https-errors] [--hide-consent]`;
+const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget-lcp <ms>] [--budget-inp <ms>] [--budget-cls <score>] [--budget-long-task <ms>] [--inp-not-applicable] [--no-video] [--reuse-benchmark] [--header <name: value>]... [--timezone <IANA zone>] [--locale <BCP 47>] [--ignore-https-errors] [--hide-consent]`;
 
 const parseHeaders = (raw) => {
   const headers = {};
@@ -24,6 +24,7 @@ export const parseOptions = () => {
       checks: { type: 'string' },
       'wait-for': { type: 'string' },
       out: { type: 'string', default: 'output' },
+      json: { type: 'string' },
       height: { type: 'string', default: '900' },
       timeout: { type: 'string', default: '60000' },
       runs: { type: 'string' },
@@ -61,6 +62,7 @@ export const parseOptions = () => {
     checks: values.checks,
     waitFor: values['wait-for'],
     out: values.out,
+    json: values.json,
     height: Number(values.height),
     timeout: Number(values.timeout),
     runs: Number(values.runs ?? (recordVideo ? 3 : 1)),

@@ -5,7 +5,7 @@ import { benchmarkWidths, loadSavedBenchmarks, throttle } from './benchmark.mjs'
 import { evidenceRuns } from './journey.mjs';
 import { parseOptions } from './options.mjs';
 import { launchChromium, readExpression, skillDir } from './playwright.mjs';
-import { printReport } from './report.mjs';
+import { printReport, writeReport } from './report.mjs';
 import { loadVitals } from './vitals.mjs';
 
 const options = parseOptions();
@@ -42,4 +42,7 @@ try {
 }
 await browser.close();
 
+if (options.json) {
+  await writeReport(options.json, rows);
+}
 process.exit(printReport(rows) ? 1 : 0);

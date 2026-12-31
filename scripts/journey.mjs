@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { summarizeVitals } from './vitals.mjs';
+import { summarizeTimings, summarizeVitals } from './vitals.mjs';
 
 export const consentDialogs = [
   { vendor: 'OneTrust', selector: '#onetrust-consent-sdk' },
@@ -46,7 +46,7 @@ export const runJourney = async (page, session, mode, benchmark = null, recordin
   return Promise.race([page.evaluate('window.verify.run()'), timedOut]).finally(() => clearTimeout(timer));
 };
 
-const evidenceRun = async (session, width, vitals, benchmarkConditions) => {
+const evidenceRun = async (session, width, vitals, timings, benchmarkConditions) => {
   const { browser, options } = session;
   const { recordVideo, out } = options;
   const conditions = options.hideConsent
@@ -95,7 +95,7 @@ const evidenceRun = async (session, width, vitals, benchmarkConditions) => {
     await video.saveAs(videoPath);
     await video.delete();
   }
-  return { width, results, vitals, videoPath, screenshotPath, conditions };
+  return { width, results, vitals, timings, videoPath, screenshotPath, conditions };
 };
 
 export const evidenceRuns = async (session, benchmarks) => {
@@ -106,7 +106,13 @@ export const evidenceRuns = async (session, benchmarks) => {
     while (next < benchmarks.length) {
       const index = next++;
       const { width, samples, conditions } = benchmarks[index];
-      rows[index] = await evidenceRun(session, width, summarizeVitals(samples, session.options), conditions);
+      rows[index] = await evidenceRun(
+        session,
+        width,
+        summarizeVitals(samples, session.options),
+        summarizeTimings(samples),
+        conditions
+      );
     }
   };
   await Promise.all(Array.from({ length: concurrency }, worker));

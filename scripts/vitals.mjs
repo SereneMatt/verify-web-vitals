@@ -95,3 +95,28 @@ export const summarizeVitals = (samples, { budgets, inpNotApplicable, recordVide
       text: `${name} ${format(name, mid)} median / ${format(name, worst)} worst ${budgetText} ${pass ? '✅' : '❌'}${source}`
     };
   });
+
+export const summarizeTimings = (samples) => {
+  const names = [...new Set(samples.flatMap((sample) => Object.keys(sample.timings ?? {})))];
+  return names.map((name) => {
+    const measured = samples.map((sample) => sample.timings?.[name]).filter(Number.isFinite);
+    if (measured.length < samples.length) {
+      return {
+        name,
+        status: 'unavailable',
+        pass: false,
+        text: `${name} unavailable in ${samples.length - measured.length}/${samples.length} runs ❌`
+      };
+    }
+    const mid = median(measured);
+    const worst = Math.max(...measured);
+    return {
+      name,
+      status: 'measured',
+      median: mid,
+      worst,
+      pass: true,
+      text: `${name} ${Math.round(mid)}ms median / ${Math.round(worst)}ms worst`
+    };
+  });
+};
