@@ -1,0 +1,3 @@
+scripts/*.mjs linguist-generated=true
+scripts/*.js linguist-generated=true
+scripts/*.d.mts linguist-generated=true

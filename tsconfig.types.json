@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "lib": ["es2023", "dom"]
+  },
+  "include": ["src/checks.mts"],
+  "exclude": []
+}

@@ -1,13 +1,15 @@
 import { execFile } from 'node:child_process';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from '@effect/vitest';
 import { chromium, type Page } from 'playwright-core';
-import { summarizeVitals } from '../scripts/vitals.mjs';
+import { Effect } from 'effect';
+import { readExpression } from '../src/playwright.mts';
+import { summarizeVitals } from '../src/vitals.mts';
 
 const exec = promisify(execFile);
 
@@ -42,12 +44,12 @@ const withOverlay = async (benchmark: unknown, inspect: (page: Page) => Promise<
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
     await page.setContent('<body><h1>Page under test</h1></body>');
-    const source = (await readFile('scripts/verify.js', 'utf8')).trim().replace(/;$/, '');
+    const source = await Effect.runPromise(readExpression('scripts/verify.js'));
     const setup = await page.evaluateHandle(source);
     await page.evaluate(
       ({ setup, benchmark }) => {
         (setup as (...args: unknown[]) => void)(() => {}, 'evidence', benchmark);
-        (window as unknown as { verify: { summary: (text: string) => void } }).verify.summary('Benchmark complete');
+        (globalThis as unknown as { verify: { summary: (text: string) => void } }).verify.summary('Benchmark complete');
       },
       { setup, benchmark }
     );
@@ -87,8 +89,8 @@ it('dry-run overlay labels measured and unavailable vitals without a pass or fai
   });
   await withOverlay({ vitals, conditions: 'dry run' }, async (page) => {
     const rows = await page.locator('[data-metric]').allInnerTexts();
-    expect(rows[0]).toMatch(/210ms.*1 sample, indicative/s);
-    expect(rows[1]).toMatch(/Unavailable.*1 sample, indicative/s);
+    expect(rows[0]).toMatch(/210ms.*1 run · budget ≤200ms/s);
+    expect(rows[1]).toMatch(/Unavailable.*1 run · budget ≤200ms/s);
     expect(rows.join('')).not.toMatch(/❌|✅/);
   });
 });
@@ -98,7 +100,7 @@ it('one dry benchmark run reports over-budget and missing vitals without failing
     const { stdout } = await run('--budget-lcp', '0');
     expect(stdout).toMatch(/LCP \d+ms .*#title · TTFB \d+ms, load delay \d+ms, load time \d+ms, render delay \d+ms/);
     expect(stdout).toMatch(/INP Unavailable/);
-    expect(stdout.match(/1 sample, indicative/g)).toHaveLength(4);
+    expect(stdout.match(/ · 1 run/g)).toHaveLength(4);
     expect(stdout).not.toMatch(/❌/);
   }));
 

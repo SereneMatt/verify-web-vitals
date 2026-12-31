@@ -20,7 +20,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.browser.json && tsc -p tsconfig.types.json && chmod +x scripts/record.mjs scripts/frame.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json --noEmit",
+    "test": "bun run build && vitest run",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
@@ -40,5 +42,12 @@
   "packageManager": "bun@1.4.5",
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "exports": {
+    ".": {
+      "types": "./scripts/checks.d.mts",
+      "default": "./scripts/checks.mjs"
+    }
+  },
+  "types": "./scripts/checks.d.mts"
 }
