@@ -131,14 +131,15 @@ test('--json writes each width with its conditions, checks and vitals', () =>
         verify.check('width', () => ({ pass: false, detail: '412px > 390px' }));
         return async () => {};
       }`,
-      ['--url', page('<h1>Hello</h1>'), '--json', file, '--budget-cls', '0']
+      ['--url', page('<h1>Hello</h1>'), '--json', file, '--budget-cls', '0', '--runs', '2'],
+      1
     );
     const report = JSON.parse(await readFile(file, 'utf8'));
     assert.equal(report.pass, false);
     assert.match(report.recordedAt, /^\d{4}-\d\d-\d\dT/);
     const [row] = report.widths;
     assert.equal(row.width, 390);
-    assert.match(row.conditions, /^1 benchmark run \(cold cache\) · not throttled · headless Chromium /);
+    assert.match(row.conditions, /^2 benchmark runs \(cold cache\) · not throttled · headless Chromium /);
     assert.deepEqual(row.checks, [
       { name: 'heading text', pass: true, detail: 'reads Hello' },
       { name: 'width', pass: false, detail: '412px > 390px' }
