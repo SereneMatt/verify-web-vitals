@@ -23,7 +23,7 @@ const findPackage = (name) => {
 export const loadVitals = async () => {
   const dir = findPackage('web-vitals');
   const { version } = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'));
-  const library = await readFile(path.join(dir, 'dist', 'web-vitals.iife.js'), 'utf8');
+  const library = await readFile(path.join(dir, 'dist', 'web-vitals.attribution.iife.js'), 'utf8');
   const collector = await readExpression(path.join(skillDir, 'scripts', 'vitals.js'));
   // One init script, because Playwright does not guarantee the order of several.
   return { version, script: `${library}\n;(${collector})();` };
@@ -35,11 +35,33 @@ const median = (numbers) => {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
 const format = (name, value) => (name === 'CLS' ? value.toFixed(3) : `${Math.round(value)}ms`);
+const sourceSuffix = (sample, name) => {
+  const source = sample[`${name} source`];
+  return source ? ` · ${source}` : '';
+};
 
-export const summarizeVitals = (samples, { budgets, inpNotApplicable }) =>
+export const summarizeVitals = (samples, { budgets, inpNotApplicable, recordVideo }) =>
   Object.entries(budgets).map(([name, budget]) => {
     const budgetText = name === 'CLS' ? `≤${budget}` : `≤${budget}ms`;
-    if (name === 'INP' && inpNotApplicable) {
+    const excluded = name === 'INP' && inpNotApplicable;
+    if (!recordVideo && samples.length === 1) {
+      const sample = samples[0];
+      const measured = Number.isFinite(sample[name]);
+      const value = excluded ? 'Not applicable' : measured ? format(name, sample[name]) : 'Unavailable';
+      const detail = excluded
+        ? '1 sample, indicative · explicitly excluded'
+        : `1 sample, indicative · budget ${budgetText}`;
+      const source = measured && !excluded ? sourceSuffix(sample, name) : '';
+      return {
+        name,
+        status: 'indicative',
+        value,
+        detail,
+        pass: null,
+        text: `${name} ${value} · ${detail}${source}`
+      };
+    }
+    if (excluded) {
       return {
         name,
         status: 'not-applicable',
@@ -62,7 +84,7 @@ export const summarizeVitals = (samples, { budgets, inpNotApplicable }) =>
     const typical = samples.reduce((closest, sample) =>
       Math.abs(sample[name] - mid) < Math.abs(closest[name] - mid) ? sample : closest
     );
-    const source = typical[`${name} source`] ? ` · ${typical[`${name} source`]}` : '';
+    const source = sourceSuffix(typical, name);
     return {
       name,
       status: 'measured',

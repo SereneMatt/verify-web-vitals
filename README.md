@@ -2,7 +2,7 @@
 
 A tool to help agents record LCP, INP, CLS and the longest main-thread task.
 
-https://github.com/user-attachments/assets/eb4dbbc8-9e6a-4405-8102-f5ba9d2948cd
+https://github.com/user-attachments/assets/ab91bc92-d61b-4833-b5ec-e2feddec6bcb
 
 ---
 
@@ -12,24 +12,35 @@ When you would like to verify functional requirements along with Core Web Vitals
 
 ## Installation
 
-### Plugin
+Choose your agent below, then ask it to verify a page. For example:
 
-In Claude Code, run:
+> Use verify-web-vitals to check that LCP stays under 2.5 seconds at 390px on https://your-site.com.
+
+### Codex
+
+Run in your terminal:
+
+```sh
+codex plugin marketplace add SereneMatt/verify-web-vitals
+codex plugin add verify-web-vitals@serenematt
+```
+
+In Codex, type `$` and select `verify-web-vitals`.
+
+### Claude Code
+
+Run inside Claude Code:
 
 ```text
 /plugin marketplace add SereneMatt/verify-web-vitals
 /plugin install verify-web-vitals@serenematt
 ```
 
-Then start it with `/verify-web-vitals:verify-web-vitals`, followed by what you want verified:
+Start your request with `/verify-web-vitals:verify-web-vitals`.
 
-```text
-/verify-web-vitals:verify-web-vitals LCP of https://your-site.com stays under 2.5 s on mobile
-```
+### Other agents
 
-### Copy the skill
-
-Copy [`skills/verify-web-vitals`](./skills/verify-web-vitals) into your agent's skills folder. Then type `/verify-web-vitals`.
+Copy the entire [`verify-web-vitals`](./skills/verify-web-vitals) folder into your agent's skills directory. For agents that support `.agents/skills/`, the project path is `.agents/skills/verify-web-vitals/SKILL.md`.
 
 ## Quick Start
 
@@ -64,7 +75,7 @@ npx --yes github:SereneMatt/verify-web-vitals#v0.1.0 \
 - `--throttle` emulates Lighthouse's mobile network and CPU.
 - `--wait-for` must match an element on the page, or the run waits and fails.
 
-The exit code is 0 only when every check and every vital passes.
+With `--no-video` and one benchmark run (the dry-run default), only checks decide the exit code. Each vital is marked `1 sample, indicative`. Use `--no-video --runs 3` or record a video to enforce budgets and require all applicable vitals.
 
 ## Core Web Vitals
 
@@ -79,6 +90,8 @@ The exit code is 0 only when every check and every vital passes.
 | Long task | ≤ 200 ms              |
 
 It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming), load included, so it catches hydration and third-party script work that no interaction overlaps. The 200 ms default matches INP's "good" threshold: a task that long delays any input that lands during it past that threshold.
+
+The LCP line identifies the element and its resource URL when available, followed by TTFB, load delay, load time and render delay from the run closest to the median.
 
 Add `--no-video` for a dry run: it prints each check's measured value and saves `<out>/<width>px.png`.
 

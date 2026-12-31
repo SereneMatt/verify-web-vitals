@@ -33,7 +33,10 @@ export const printReport = (rows) => {
       printed = conditions;
     }
     const entries = Object.entries(results);
-    failed ||= rowFailed({ results, vitals, timings });
+    failed ||=
+      entries.length === 0 ||
+      entries.some(([, { pass }]) => pass !== true) ||
+      vitals.some((vital) => vital.pass === false);
     console.log(entries.length === 0 ? `${width}px  no results ❌` : `${width}px`);
     for (const [key, { pass, detail }] of entries) {
       console.log(`       ${pass === true ? '✅' : '❌'} ${key}${detail === undefined ? '' : ` — ${detail}`}`);

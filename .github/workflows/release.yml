@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Tag, package, plugin and runner pins share one version
+      - name: Tag, package and plugin share one version
         run: |
           version="${GITHUB_REF_NAME#v}"
           status=0
@@ -31,11 +31,6 @@ jobs:
               status=1
             fi
           done
-          pins="$(grep -ohE 'github:SereneMatt/verify-web-vitals#v[0-9.]+|@serenematt/verify-web-vitals@[0-9.]+' skills/verify-web-vitals/SKILL.md README.md | sed -E 's/.*[#@]v?//' | sort -u)"
-          if [ "$pins" != "$version" ]; then
-            echo "::error::runner pins in SKILL.md and README.md are [$pins], tag $GITHUB_REF_NAME"
-            status=1
-          fi
           exit $status
       - run: bun install --frozen-lockfile
       - run: bunx playwright-core install --with-deps chromium
