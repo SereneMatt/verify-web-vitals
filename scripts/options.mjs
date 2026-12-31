@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 import { Effect, FileSystem, Schema } from 'effect';
-import { ChecksNotFound, InvalidOptions } from './errors.mjs';
+import { ChecksNotFound, InvalidOptions, message } from './errors.mjs';
 export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget-lcp <ms>] [--budget-inp <ms>] [--budget-cls <score>] [--budget-long-task <ms>] [--inp-not-applicable] [--no-video] [--reuse-benchmark] [--header <name: value>]... [--timezone <IANA zone>] [--locale <BCP 47>] [--ignore-https-errors] [--hide-consent]`;
 const invalid = (message) => new InvalidOptions({ message: `${message}\n${usage}` });
 const rules = {
@@ -44,7 +44,7 @@ const parse = (args) => Effect.try({
             'hide-consent': { type: 'boolean', default: false }
         }
     }).values,
-    catch: (error) => invalid(error instanceof Error ? error.message : String(error))
+    catch: (error) => invalid(message(error))
 });
 export const decodeOptions = Effect.fnUntraced(function* (args) {
     const values = yield* parse(args);

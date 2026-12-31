@@ -94,8 +94,9 @@
         summaryEl = vitalsPanel.querySelector('[data-summary]');
     }
     const updateVitalsDisplay = () => {
-        if (!display || !vitalsContainer)
+        if (!display || !vitalsContainer) {
             return;
+        }
         vitalsContainer.replaceChildren();
         for (const vital of benchmark?.vitals || []) {
             const row = document.createElement('div');
@@ -133,12 +134,14 @@
             row.append(main, detail);
             vitalsContainer.append(row);
         }
-        if (summaryEl)
+        if (summaryEl) {
             summaryEl.textContent = benchmark?.conditions || '';
+        }
     };
     const updateCriteriaDisplay = () => {
-        if (!display || !criteriaEl)
+        if (!display || !criteriaEl) {
             return;
+        }
         const entries = Object.entries(results);
         if (entries.length === 0) {
             criteriaEl.textContent = 'running…';
@@ -163,17 +166,18 @@
         pause: (ms) => (display && recording ? verify.sleep(ms) : Promise.resolve()),
         step: (text) => {
             currentStep = text;
-            if (stepEl)
+            if (stepEl) {
                 stepEl.textContent = text;
+            }
         },
         record: (key, pass) => {
-            results[key] = pass ?? null;
+            results[key] = pass === true ? true : pass == null ? null : false;
             updateCriteriaDisplay();
         },
         log: (text, pass, key) => {
             if (key !== undefined) {
                 if (results[key] !== false || pass === false) {
-                    details[key] = text;
+                    details[key] = text === undefined ? undefined : String(text);
                 }
                 verify.record(key, results[key] === false || pass === false ? false : pass);
             }
@@ -242,10 +246,12 @@
             if (vitalsPanel) {
                 vitalsPanel.style.display = '';
             }
-            if (summaryEl)
+            if (summaryEl) {
                 summaryEl.textContent = [text, benchmark?.conditions].filter(Boolean).join('\n');
-            if (stepEl)
+            }
+            if (stepEl) {
                 stepEl.textContent = currentStep || `${width}px · results`;
+            }
         },
         layoutShifts: (root) => {
             shiftEntries.push(...(shiftObserver?.takeRecords() ?? []));

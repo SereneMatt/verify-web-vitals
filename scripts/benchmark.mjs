@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { Console, Effect, FileSystem, Schema } from 'effect';
-import { message, newContext, openPage, runJourney } from './journey.mjs';
+import { message } from './errors.mjs';
+import { newContext, openPage, runJourney } from './journey.mjs';
 import { BenchmarkRunSchema } from './vitals.mjs';
 // Lighthouse's mobileSlow4G preset, with the DevTools adjustments Lighthouse applies for protocol-level throttling.
 export const throttle = { cpu: 4, latencyMs: 562.5, downloadKbps: 1474.56, uploadKbps: 675 };

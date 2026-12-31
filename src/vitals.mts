@@ -14,7 +14,7 @@ export const BenchmarkRunSchema = Schema.Struct({
   timings: Schema.optionalKey(Schema.Record(Schema.String, Schema.Number))
 });
 
-type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+export type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 true satisfies Equals<typeof BenchmarkRunSchema.Type, BenchmarkRun>;
 
 const PackageJson = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));

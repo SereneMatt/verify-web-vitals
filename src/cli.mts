@@ -1,8 +1,7 @@
 import * as NodeRuntime from '@effect/platform-node/NodeRuntime';
 import * as NodeServices from '@effect/platform-node/NodeServices';
 import { Console, Effect, Exit, Runtime } from 'effect';
-import type { RunnerFailure } from './errors.mjs';
-import { message } from './journey.mjs';
+import { message, type RunnerFailure } from './errors.mjs';
 
 export const runCli = (program: Effect.Effect<number, RunnerFailure, NodeServices.NodeServices>) =>
   program.pipe(

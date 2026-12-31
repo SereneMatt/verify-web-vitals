@@ -1,10 +1,10 @@
 import os from 'node:os';
 import path from 'node:path';
 import { Console, Effect, Schema } from 'effect';
+import { message } from './errors.mjs';
 import { summarizeTimings, summarizeVitals } from './vitals.mjs';
 const ResultsSchema = Schema.Record(Schema.String, Schema.Struct({ pass: Schema.NullOr(Schema.Boolean), detail: Schema.optionalKey(Schema.String) }));
 true;
-export const message = (error) => (error instanceof Error ? error.message : String(error));
 export const consentDialogs = [
     { vendor: 'OneTrust', selector: '#onetrust-consent-sdk' },
     { vendor: 'Cookiebot', selector: '#CybotCookiebotDialog' },

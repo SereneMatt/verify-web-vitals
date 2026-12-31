@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
-import { ChromiumLaunchFailed, DependencyMissing } from './errors.mjs';
+import { ChromiumLaunchFailed, DependencyMissing, message } from './errors.mjs';
 export const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const bases = [skillDir, process.cwd()];
 export const setupHint = `Install the dependencies in ${skillDir}.`;
@@ -49,9 +49,9 @@ const launchOrInstall = async ({ chromium, cli }) => {
             return await chromium.launch();
         }
         catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            if (installed || !message.includes("Executable doesn't exist") || !installChromium(cli)) {
-                throw new ChromiumLaunchFailed({ message: `Chromium did not launch: ${message.split('\n')[0]}` });
+            const reason = message(error);
+            if (installed || !reason.includes("Executable doesn't exist") || !installChromium(cli)) {
+                throw new ChromiumLaunchFailed({ message: `Chromium did not launch: ${reason.split('\n')[0]}` });
             }
         }
     }

@@ -4,7 +4,8 @@ import { Console, Effect, Schema } from 'effect';
 import type { Browser, BrowserContext, BrowserContextOptions, Page, Video } from 'playwright-core';
 import type { Options } from './options.mjs';
 import type { Benchmark, Mode, Results, Timing, Vital } from './types.mjs';
-import { summarizeTimings, summarizeVitals } from './vitals.mjs';
+import { message } from './errors.mjs';
+import { summarizeTimings, summarizeVitals, type Equals } from './vitals.mjs';
 import type { BenchmarkWidth } from './benchmark.mjs';
 
 export interface Session {
@@ -30,10 +31,7 @@ const ResultsSchema = Schema.Record(
   Schema.Struct({ pass: Schema.NullOr(Schema.Boolean), detail: Schema.optionalKey(Schema.String) })
 );
 
-type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 true satisfies Equals<typeof ResultsSchema.Type, Results>;
-
-export const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export const consentDialogs = [
   { vendor: 'OneTrust', selector: '#onetrust-consent-sdk' },

@@ -15,3 +15,4 @@ export class ChromiumLaunchFailed extends Schema.TaggedError()('ChromiumLaunchFa
     message: Schema.String
 }) {
 }
+export const message = (error) => (error instanceof Error ? error.message : String(error));

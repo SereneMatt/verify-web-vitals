@@ -70,7 +70,7 @@ npx --yes github:SereneMatt/verify-web-vitals#v0.1.0 \
 - `--throttle` emulates Lighthouse's mobile network and CPU.
 - `--wait-for` must match an element on the page, or the run waits and fails.
 
-With `--no-video` and one benchmark run (the dry-run default), only checks decide the exit code. Vitals show no ✅ or ❌. Use `--no-video --runs 3` or record a video to apply budgets and require all applicable vitals.
+With `--no-video` and one benchmark run (the dry-run default), vitals show no ✅ or ❌. Only checks set the exit code. Use `--no-video --runs 3` or record a video to apply budgets and require all applicable vitals.
 
 ## Core Web Vitals
 

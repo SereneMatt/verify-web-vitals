@@ -17,3 +17,5 @@ export class ChromiumLaunchFailed extends Schema.TaggedError<ChromiumLaunchFaile
 }) {}
 
 export type RunnerFailure = InvalidOptions | ChecksNotFound | DependencyMissing | ChromiumLaunchFailed;
+
+export const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
