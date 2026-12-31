@@ -20,16 +20,22 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test 'tests/*.test.mjs'",
+    "test": "vitest run",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
   "dependencies": {
+    "@effect/platform-node": "4.2.3",
+    "effect": "4.2.3",
     "playwright-core": "1.65.2",
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
-    "oxfmt": "0.82.0"
+    "@effect/vitest": "4.2.3",
+    "@types/node": "24.19.5",
+    "oxfmt": "0.82.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   },
   "packageManager": "bun@1.4.5",
   "publishConfig": {
