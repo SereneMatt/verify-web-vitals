@@ -29,14 +29,7 @@ In Codex, type `$` and select the `verify-web-vitals` skill from the `serenematt
 
 ### Claude Code
 
-Run inside Claude Code:
-
-```text
-/plugin marketplace add SereneMatt/verify-web-vitals
-/plugin install serenematt@smatt-tools
-```
-
-Start your request with `/serenematt:verify-web-vitals`.
+Copy the [`verify-web-vitals`](./skills/verify-web-vitals) skill folder into `~/.claude/skills/` for personal use or `.claude/skills/` in your project. Start your request with `/verify-web-vitals`.
 
 ### Other agents
 
