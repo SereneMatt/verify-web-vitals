@@ -21,7 +21,7 @@ const withRecorder = async (
   try {
     const checks = path.join(dir, 'checks.js');
     await writeFile(checks, "(verify) => { verify.check('content', () => ({pass: true})); }");
-    const args = ['scripts/record.mjs', '--url', url, '--widths', '390', '--checks', checks];
+    const args = ['dist/record.mjs', '--url', url, '--widths', '390', '--checks', checks];
     args.push('--runs', '1', '--no-video', '--out', dir);
     await fn((...extra) => exec(process.execPath, [...args, ...extra]));
   } finally {
@@ -44,7 +44,7 @@ const withOverlay = async (benchmark: unknown, inspect: (page: Page) => Promise<
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
     await page.setContent('<body><h1>Page under test</h1></body>');
-    const source = await Effect.runPromise(readExpression('scripts/verify.js'));
+    const source = await Effect.runPromise(readExpression('dist/verify.js'));
     const setup = await page.evaluateHandle(source);
     await page.evaluate(
       ({ setup, benchmark }) => {

@@ -12,7 +12,7 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "rootDir": "src",
-    "outDir": "scripts"
+    "outDir": "dist"
   },
   "include": ["src/verify.ts", "src/vitals.ts", "src/video-frame.ts", "src/globals.d.ts"]
 }

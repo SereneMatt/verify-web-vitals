@@ -13,7 +13,7 @@ runCli(Effect.gen(function* () {
     }
     const fs = yield* FileSystem.FileSystem;
     const base64 = Buffer.from(yield* fs.readFile(video).pipe(Effect.orDie)).toString('base64');
-    const seekSource = yield* readExpression(path.join(skillDir, 'scripts', 'video-frame.js'));
+    const seekSource = yield* readExpression(path.join(skillDir, 'dist', 'video-frame.js'));
     yield* Effect.scoped(Effect.gen(function* () {
         const browser = yield* launchChromium;
         yield* Effect.promise(async () => {

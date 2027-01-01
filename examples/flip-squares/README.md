@@ -17,7 +17,7 @@ This is a showcase for the `verify-web-vitals` skill: [checks.js](checks.js) pro
 From the repo root:
 
 ```bash
-node scripts/record.mjs \
+node dist/record.mjs \
   --url file://$(pwd)/examples/flip-squares/index.html \
   --widths 390,1440 \
   --checks examples/flip-squares/checks.js \

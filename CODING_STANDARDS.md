@@ -6,11 +6,11 @@ Domain words come from [GLOSSARY.md](GLOSSARY.md): **journey**, **benchmark run*
 
 ## Two runtimes
 
-The runner is Node. `scripts/verify.js`, `scripts/vitals.js`, `scripts/video-frame.js` and every checks file run in Chromium: the runner reads each as text and injects it into the page.
+The runner is Node. `dist/verify.js`, `dist/vitals.js`, `dist/video-frame.js` and every checks file run in Chromium: the runner reads each as text and injects it into the page.
 
 - Browser code written as a template string inside a Node module is a finding: oxfmt and the editor cannot see it.
-- Source is TypeScript in `src/`. `bun run build` compiles it into `scripts/`, which is committed so `npx github:…` runs without a build. Edit `src/`, never `scripts/`; CI fails when they disagree.
-- Node modules are `src/*.mts`. Browser files are `src/*.ts`, each one bare expression, built by `tsconfig.browser.json` with the DOM library and no Node types. Chromium runs the compiled `scripts/*.js`.
+- Source is TypeScript in `src/`. `bun run build` compiles it into `dist/`, which is committed so `npx github:…` runs without a build. Edit `src/`, never `dist/`; CI fails when they disagree.
+- Node modules are `src/*.mts`. Browser files are `src/*.ts`, each one bare expression, built by `tsconfig.browser.json` with the DOM library and no Node types. Chromium runs the compiled `dist/*.js`.
 - Types that cross between the two runtimes live in `src/types.mts` as plain TypeScript. A Node-side Schema that decodes one asserts at compile time that its type equals the shared one.
 - Browser code runs inside the page's own context. Everything it defines on `window` is visible to the page, so prefix internal hooks `__verify`, and keep `window.verify` the one public name.
 

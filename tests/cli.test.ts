@@ -15,7 +15,7 @@ interface ExecResult {
 }
 
 const record = (args: string[]): Promise<ExecResult> =>
-  exec(process.execPath, ['scripts/record.mjs', ...args]).catch((error: ExecResult) => error);
+  exec(process.execPath, ['dist/record.mjs', ...args]).catch((error: ExecResult) => error);
 
 const withDir = async (run: (dir: string) => Promise<void>) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'verify-web-vitals-cli-'));

@@ -43,7 +43,7 @@ export const loadVitals = Effect.gen(function* () {
     .readFileString(path.join(dir, 'package.json'))
     .pipe(Effect.flatMap(Schema.decodeUnknownEffect(PackageJson)), Effect.orDie);
   const library = yield* fs.readFileString(path.join(dir, 'dist', 'web-vitals.attribution.iife.js')).pipe(Effect.orDie);
-  const collector = yield* readExpression(path.join(skillDir, 'scripts', 'vitals.js'));
+  const collector = yield* readExpression(path.join(skillDir, 'dist', 'vitals.js'));
   // One init script, because Playwright does not guarantee the order of several.
   return { version, script: `${library}\n;(${collector})();` };
 });

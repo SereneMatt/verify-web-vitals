@@ -10,17 +10,17 @@
   },
   "type": "module",
   "bin": {
-    "verify-web-vitals": "scripts/record.mjs",
-    "verify-web-vitals-frame": "scripts/frame.mjs"
+    "verify-web-vitals": "dist/record.mjs",
+    "verify-web-vitals-frame": "dist/frame.mjs"
   },
   "files": [
-    "scripts"
+    "dist"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.browser.json && tsc -p tsconfig.types.json && chmod +x scripts/record.mjs scripts/frame.mjs",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.browser.json && tsc -p tsconfig.types.json && rm -f dist/checks.mjs && chmod +x dist/record.mjs dist/frame.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json --noEmit",
     "test": "bun run build && vitest run",
     "format": "oxfmt",
@@ -45,8 +45,8 @@
   },
   "exports": {
     ".": {
-      "types": "./scripts/checks.d.mts"
+      "types": "./dist/checks.d.mts"
     }
   },
-  "types": "./scripts/checks.d.mts"
+  "types": "./dist/checks.d.mts"
 }

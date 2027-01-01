@@ -12,7 +12,7 @@ import { loadVitals } from './vitals.mjs';
 runCli(
   Effect.gen(function* () {
     const options = yield* decodeOptions(process.argv.slice(2));
-    const verifySource = yield* readExpression(path.join(skillDir, 'scripts', 'verify.js'));
+    const verifySource = yield* readExpression(path.join(skillDir, 'dist', 'verify.js'));
     const checksSource = yield* readExpression(options.checks);
     const vitals = yield* loadVitals;
 
