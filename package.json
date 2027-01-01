@@ -1,7 +1,7 @@
 {
   "name": "@serenematt/verify-web-vitals",
   "version": "0.1.0",
-  "description": "Measure Core Web Vitals along with functional checks, and record one verification video.",
+  "description": "Measure Core Web Vitals along with functional checks, and record verification video.",
   "license": "MIT",
   "author": "SereneMatt",
   "repository": {
@@ -45,8 +45,7 @@
   },
   "exports": {
     ".": {
-      "types": "./scripts/checks.d.mts",
-      "default": "./scripts/checks.mjs"
+      "types": "./scripts/checks.d.mts"
     }
   },
   "types": "./scripts/checks.d.mts"
