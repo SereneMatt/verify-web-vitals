@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { Console, Effect, FileSystem, Schema } from 'effect';
 import { message } from './errors.mjs';
-import { newContext, openPage, runJourney } from './journey.mjs';
+import { newContext, openPage, runJourney } from './user-flow.mjs';
 import { createBenchmarkId } from './utils.js';
 import { BenchmarkRunSchema } from './vitals.mjs';
 // Lighthouse's mobileSlow4G preset, with the DevTools adjustments Lighthouse applies for protocol-level throttling.

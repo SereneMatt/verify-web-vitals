@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Effect, FileSystem } from 'effect';
 import { getBenchmarks, loadSavedBenchmarks, throttle } from './benchmark.mjs';
 import { runCli } from './cli.mjs';
-import { evidenceRuns } from './journey.mjs';
+import { evidenceRuns } from './user-flow.mjs';
 import { decodeOptions } from './options.mjs';
 import { launchChromium, readExpression, skillDir } from './playwright.mjs';
 import { printReport, writeReport } from './report.mjs';

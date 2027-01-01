@@ -2,7 +2,7 @@ import path from 'node:path';
 import { Console, Effect, FileSystem, Schema } from 'effect';
 import type { Page } from 'playwright-core';
 import { message } from './errors.mjs';
-import { newContext, openPage, runJourney, type Session } from './journey.mjs';
+import { newContext, openPage, runJourney, type Session } from './user-flow.mjs';
 import type { Benchmark, BenchmarkRun } from './types.mjs';
 import { createBenchmarkId } from './utils.js';
 import { BenchmarkRunSchema } from './vitals.mjs';
