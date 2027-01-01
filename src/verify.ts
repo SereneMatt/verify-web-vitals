@@ -1,30 +1,34 @@
-(checks, mode = 'evidence', benchmark = null, recording = false) => {
+(checks: Checks, mode: Mode = 'evidence', benchmark: BenchmarkSummary | null = null, recording = false): string[] => {
   const display = mode === 'evidence';
-  const ok = (pass) => (pass === undefined || pass === null ? '⏳' : pass ? '✅' : '❌');
+  const ok = (pass: boolean | null | undefined) => (pass === undefined || pass === null ? '⏳' : pass ? '✅' : '❌');
 
-  const formatVital = (name, value) => {
-    if (value == null) return '—';
-    if (name === 'CLS') return value.toFixed(3);
+  const formatVital = (name: VitalName, value: number | null | undefined) => {
+    if (value == null) {
+      return '—';
+    }
+    if (name === 'CLS') {
+      return value.toFixed(3);
+    }
     return `${Math.round(value)}ms`;
   };
 
   // Chromium keeps layout-shift entries out of performance.getEntriesByType, so only an observer sees them.
-  const shiftEntries = [];
-  let shiftObserver;
+  const shiftEntries: LayoutShift[] = [];
+  let shiftObserver: PerformanceObserver | undefined;
   try {
-    shiftObserver = new PerformanceObserver((list) => shiftEntries.push(...list.getEntries()));
+    shiftObserver = new PerformanceObserver((list) => shiftEntries.push(...(list.getEntries() as LayoutShift[])));
     shiftObserver.observe({ type: 'layout-shift', buffered: true });
   } catch {}
-  const describe = (node) => {
+  const describe = (node: Node | null) => {
     if (!(node instanceof Element)) {
       return node ? node.nodeName.toLowerCase() : 'removed element';
     }
     return `${node.localName}${node.id ? `#${node.id}` : ''}${[...node.classList].map((name) => `.${name}`).join('')}`;
   };
 
-  const channels = (color) => (color.match(/[\d.]+/g) || []).map(Number);
-  const luminance = (color) => {
-    const [r, g, b] = channels(color).map((value) => {
+  const channels = (color: string) => (color.match(/[\d.]+/g) || []).map(Number);
+  const luminance = (color: string) => {
+    const [r = 0, g = 0, b = 0] = channels(color).map((value) => {
       const s = value / 255;
       return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     });
@@ -40,7 +44,7 @@
           animation.effect?.getComputedTiming().endTime !== Infinity
       );
   const settle = () =>
-    new Promise((resolve, reject) => {
+    new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error('Animations did not settle within 5s')), 5000);
       Promise.all(finiteAnimations().map((animation) => animation.finished.catch(() => {})))
         .then(() => new Promise((done) => requestAnimationFrame(done)))
@@ -49,16 +53,20 @@
           resolve();
         });
     });
-  const evaluateSettled = (evaluate) => settle().then(evaluate);
+  const evaluateSettled = (evaluate: () => Evaluation) => settle().then(evaluate);
 
   const width = innerWidth;
-  const liveChecks = [];
-  const loads = [];
-  const results = {};
-  const details = {};
+  const liveChecks: { label: string; evaluate: () => Evaluation; onLoad?: true }[] = [];
+  const loads: Promise<void>[] = [];
+  const results: { [key: string]: boolean | null } = {};
+  const details: { [key: string]: string | undefined } = {};
   let currentStep = '';
 
-  let stepEl, criteriaEl, vitalsPanel, vitalsContainer, summaryEl;
+  let stepEl: HTMLElement | null = null;
+  let criteriaEl: HTMLElement | null = null;
+  let vitalsPanel: HTMLElement | null = null;
+  let vitalsContainer: HTMLElement | null = null;
+  let summaryEl: HTMLElement | null = null;
 
   if (display) {
     const overlay = document.createElement('div');
@@ -97,7 +105,9 @@
   }
 
   const updateVitalsDisplay = () => {
-    if (!display || !vitalsContainer) return;
+    if (!display || !vitalsContainer) {
+      return;
+    }
     vitalsContainer.replaceChildren();
     for (const vital of benchmark?.vitals || []) {
       const row = document.createElement('div');
@@ -112,7 +122,11 @@
       main.append(label, value);
       const detail = document.createElement('div');
       detail.style.cssText = 'font-size:11px; color:#9ca3af; margin-top:3px; overflow-wrap:anywhere;';
-      if (vital.status === 'measured') {
+      if (vital.pass === null) {
+        value.style.color = '#9ca3af';
+        value.textContent = vital.value;
+        detail.textContent = vital.detail;
+      } else if (vital.status === 'measured') {
         value.style.color = vital.pass ? '#4ade80' : '#f87171';
         value.textContent = `${formatVital(vital.name, vital.median)} ${ok(vital.pass)}`;
         detail.textContent = `median · ${formatVital(vital.name, vital.worst)} worst · budget ≤${vital.budget}${vital.name === 'CLS' ? '' : 'ms'}`;
@@ -122,17 +136,21 @@
         detail.textContent = vital.text;
       } else {
         value.style.color = '#9ca3af';
-        value.textContent = vital.value ?? 'Not applicable';
-        detail.textContent = vital.detail ?? vital.text;
+        value.textContent = 'Not applicable';
+        detail.textContent = vital.text;
       }
       row.append(main, detail);
       vitalsContainer.append(row);
     }
-    if (summaryEl) summaryEl.textContent = benchmark?.conditions || '';
+    if (summaryEl) {
+      summaryEl.textContent = benchmark?.conditions || '';
+    }
   };
 
   const updateCriteriaDisplay = () => {
-    if (!display || !criteriaEl) return;
+    if (!display || !criteriaEl) {
+      return;
+    }
     const entries = Object.entries(results);
     if (entries.length === 0) {
       criteriaEl.textContent = 'running…';
@@ -147,23 +165,29 @@
     }
   };
 
-  const verify = {
+  const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+  let script: ReturnType<Checks> | undefined;
+  let setupError: unknown;
+
+  const verify: Verify = {
     width,
     ok,
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
     pause: (ms) => (display && recording ? verify.sleep(ms) : Promise.resolve()),
     step: (text) => {
       currentStep = text;
-      if (stepEl) stepEl.textContent = text;
+      if (stepEl) {
+        stepEl.textContent = text;
+      }
     },
     record: (key, pass) => {
-      results[key] = pass ?? null;
+      results[key] = pass === true ? true : pass == null ? null : false;
       updateCriteriaDisplay();
     },
     log: (text, pass, key) => {
       if (key !== undefined) {
         if (results[key] !== false || pass === false) {
-          details[key] = text;
+          details[key] = text === undefined ? undefined : String(text);
         }
         verify.record(key, results[key] === false || pass === false ? false : pass);
       }
@@ -173,7 +197,7 @@
       liveChecks.push({ label, evaluate });
     },
     onLoad: (key, evaluate) => {
-      let result = { pass: undefined, detail: 'settling…' };
+      let result: Evaluation = { pass: undefined, detail: 'settling…' };
       liveChecks.push({ label: `${key} (on load)`, evaluate: () => result, onLoad: true });
       loads.push(
         evaluateSettled(evaluate)
@@ -181,9 +205,9 @@
             result = settled;
             verify.log(settled.detail, settled.pass, key);
           })
-          .catch((error) => {
-            result = { pass: false, detail: error.message };
-            verify.log(error.message, false, key);
+          .catch((error: unknown) => {
+            result = { pass: false, detail: message(error) };
+            verify.log(message(error), false, key);
           })
       );
     },
@@ -208,7 +232,7 @@
     },
     color: (element) => getComputedStyle(element).color,
     background: (element) => {
-      for (let node = element; node; node = node.parentElement) {
+      for (let node: Element | null = element; node; node = node.parentElement) {
         const color = getComputedStyle(node).backgroundColor;
         const [, , , alpha = 1] = channels(color);
         if (alpha === 1) {
@@ -218,7 +242,7 @@
       return 'rgb(255, 255, 255)';
     },
     contrast: (foreground, background) => {
-      const [high, low] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      const [high = 0, low = 0] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
       return (high + 0.05) / (low + 0.05);
     },
     firstFullyVisible: (scroller) => {
@@ -236,11 +260,15 @@
       if (vitalsPanel) {
         vitalsPanel.style.display = '';
       }
-      if (summaryEl) summaryEl.textContent = [text, benchmark?.conditions].filter(Boolean).join('\n');
-      if (stepEl) stepEl.textContent = currentStep || `${width}px · results`;
+      if (summaryEl) {
+        summaryEl.textContent = [text, benchmark?.conditions].filter(Boolean).join('\n');
+      }
+      if (stepEl) {
+        stepEl.textContent = currentStep || `${width}px · results`;
+      }
     },
     layoutShifts: (root) => {
-      shiftEntries.push(...(shiftObserver?.takeRecords() ?? []));
+      shiftEntries.push(...((shiftObserver?.takeRecords() ?? []) as LayoutShift[]));
       return shiftEntries
         .filter((entry) => !root || entry.sources?.some((source) => source.node && root.contains(source.node)))
         .map((entry) => ({
@@ -268,6 +296,40 @@
           : bottom;
       }, 0);
       scrollTo({ top: element.getBoundingClientRect().top + scrollY - headerBottom - 60, behavior: 'instant' });
+    },
+    run: async () => {
+      try {
+        if (setupError && !display) {
+          throw setupError;
+        }
+        await Promise.all(loads);
+        if (typeof script === 'function') {
+          await script(verify);
+        }
+        if (display) {
+          await verify.settle();
+          for (const { label, evaluate } of liveChecks.filter((check) => !check.onLoad)) {
+            try {
+              const { pass, detail } = evaluate();
+              verify.log(detail, pass, label);
+            } catch (error) {
+              verify.log(`threw ${message(error)}`, false, label);
+            }
+          }
+        }
+      } catch (error) {
+        verify.log(`script failed: ${message(error)}`, false, 'script');
+        if (!display) {
+          throw error;
+        }
+      }
+      verify.step(`${width}px · results`);
+      return Object.fromEntries(
+        Object.entries(results).map(([key, pass]): [string, CheckResult] => [
+          key,
+          details[key] === undefined ? { pass } : { pass, detail: details[key] }
+        ])
+      );
     }
   };
 
@@ -285,44 +347,12 @@
   }
   window.verify = verify;
 
-  let script;
-  let setupError;
   try {
     script = checks(verify);
   } catch (error) {
     setupError = error;
-    verify.log(`checks failed to load: ${error.message}`, false, 'setup');
+    verify.log(`checks failed to load: ${message(error)}`, false, 'setup');
   }
-
-  verify.run = async () => {
-    try {
-      if (setupError && !display) {
-        throw setupError;
-      }
-      await Promise.all(loads);
-      if (typeof script === 'function') {
-        await script(verify);
-      }
-      if (display) {
-        await verify.settle();
-        for (const { label, evaluate } of liveChecks.filter((check) => !check.onLoad)) {
-          try {
-            const { pass, detail } = evaluate();
-            verify.log(detail, pass, label);
-          } catch (error) {
-            verify.log(`threw ${error.message}`, false, label);
-          }
-        }
-      }
-    } catch (error) {
-      verify.log(`script failed: ${error.message}`, false, 'script');
-      if (!display) {
-        throw error;
-      }
-    }
-    verify.step(`${width}px · results`);
-    return Object.fromEntries(Object.entries(results).map(([key, pass]) => [key, { pass, detail: details[key] }]));
-  };
 
   if (display) {
     updateVitalsDisplay();

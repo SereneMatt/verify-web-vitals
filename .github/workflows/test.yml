@@ -34,5 +34,14 @@ jobs:
           node-version: 24
       - run: bun install --frozen-lockfile
       - run: bun run format:check
+      - run: bun run typecheck
+      - name: Committed generated files match the TypeScript source
+        run: |
+          bun run build
+          if [ -n "$(git status --porcelain -- dist/)" ]; then
+            git status --short -- dist/
+            echo "::error::dist/ is stale. Run bun run build and commit the result."
+            exit 1
+          fi
       - run: bunx playwright-core install --with-deps chromium
       - run: bun run test

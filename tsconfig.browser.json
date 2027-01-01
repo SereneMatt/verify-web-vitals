@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom"],
+    "types": [],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    // Each file is one bare expression the runner injects into the page, so it must stay a script: a module would emit `export {}`.
+    "moduleDetection": "legacy",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/verify.ts", "src/vitals.ts", "src/video-frame.ts", "src/globals.d.ts"]
+}

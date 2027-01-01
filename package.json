@@ -1,7 +1,7 @@
 {
   "name": "@serenematt/verify-web-vitals",
   "version": "0.1.0",
-  "description": "Measure Core Web Vitals along with functional checks, and record one verification video.",
+  "description": "Measure Core Web Vitals along with functional checks, and record verification video.",
   "license": "MIT",
   "author": "SereneMatt",
   "repository": {
@@ -10,29 +10,43 @@
   },
   "type": "module",
   "bin": {
-    "verify-web-vitals": "scripts/record.mjs",
-    "verify-web-vitals-frame": "scripts/frame.mjs"
+    "verify-web-vitals": "dist/record.mjs",
+    "verify-web-vitals-frame": "dist/frame.mjs"
   },
   "files": [
-    "scripts"
+    "dist"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test 'tests/*.test.mjs'",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.browser.json && tsc -p tsconfig.types.json && rm -f dist/checks.mjs && chmod +x dist/record.mjs dist/frame.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json --noEmit",
+    "test": "bun run build && vitest run",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
   "dependencies": {
+    "@effect/platform-node": "4.2.3",
+    "effect": "4.2.3",
     "playwright-core": "1.65.2",
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
-    "oxfmt": "0.82.0"
+    "@effect/vitest": "4.2.3",
+    "@types/node": "24.19.5",
+    "oxfmt": "0.82.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   },
   "packageManager": "bun@1.4.5",
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/checks.d.mts"
+    }
+  },
+  "types": "./dist/checks.d.mts"
 }

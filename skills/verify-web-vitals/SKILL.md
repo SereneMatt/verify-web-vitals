@@ -50,13 +50,13 @@ Every check prints its `detail` next to its ✅ or ❌.
 
 `--wait-for` is the element your checks query first.
 
-Done when every width prints ✅ for every key or each ❌ is a real defect you can explain in the criterion's unit. With `--no-video` and one run (the default), each vital is marked `1 sample, indicative`. Only checks decide the exit code. Confirm a suspected performance issue with `--runs 3` before treating it as a defect.
+Done when every width prints ✅ for every key or each ❌ is a real defect you can explain in the criterion's unit. With `--no-video` and one run (the default), vitals show no ✅ or ❌. Only checks set the exit code. Confirm a suspected performance issue with `--runs 3` before treating it as a defect.
 
 With multiple runs or a recording, every check and required vital must pass. An unavailable required vital is a ❌. INP needs a qualifying interaction such as a click or keypress. For an intentionally passive journey, explicitly add `--inp-not-applicable` and report that exclusion; INP displays “Not applicable” and does not fail verification.
 
 ## 5. Record and report
 
-The same command without `--no-video`, plus `--out <dir>`. The clean-run samples are saved to `<dir>/benchmark.json`, keyed by URL, viewport, `--wait-for`, run count, throttle, time zone, locale and a hash of the request headers. To re-record after changing only the evidence (overlay steps, pauses, check labels), add `--reuse-benchmark`: matching widths skip their clean runs and the conditions line says the results were reused. Do not reuse after changing the page or the journey. Read back the frames that carry visual criteria and the final vitals frame:
+The same command without `--no-video`, plus `--out <dir>`. The benchmark runs are saved to `<dir>/benchmark.json`, keyed by URL, viewport, `--wait-for`, run count, throttle, time zone, locale and a hash of the request headers. To re-record after changing only the evidence (overlay steps, pauses, check labels), add `--reuse-benchmark`: matching widths skip their clean runs and the conditions line says the results were reused. Do not reuse after changing the page or the journey. Read back the frames that carry visual criteria and the final vitals frame:
 
 ```sh
 npx --yes -p github:SereneMatt/verify-web-vitals#v0.1.0 verify-web-vitals-frame <dir>/390px.webm <seconds|end> <frame.png>
@@ -84,7 +84,7 @@ Report each video path, the per-width results with measured values, the vitals m
 | `--budget-long-task`                           | `200`                         | Budget for the median longest Long Animation Frame, in ms                                                                                                                                         |
 | `--inp-not-applicable`                         | off                           | Explicitly exclude INP for an intentionally passive journey; other missing metrics still fail                                                                                                     |
 | `--no-video`                                   | off                           | Dry run; saves `<out>/<width>px.png` instead of a video                                                                                                                                           |
-| `--reuse-benchmark`                            | off                           | Reuse matching clean-run samples from `<out>/benchmark.json` instead of measuring again                                                                                                           |
+| `--reuse-benchmark`                            | off                           | Reuse matching benchmark runs from `<out>/benchmark.json` instead of measuring again                                                                                                              |
 | `--header 'name: value'`                       | none                          | Request header on every request, repeatable (Playwright `extraHTTPHeaders`). The conditions line names the header, never its value                                                                |
 | `--timezone <IANA zone>`                       | system                        | Browser time zone, such as `Europe/Berlin` (Playwright `timezoneId`)                                                                                                                              |
 | `--locale <BCP 47>`                            | system                        | `navigator.language` and `Accept-Language`, such as `de-DE`                                                                                                                                       |

@@ -1,15 +1,16 @@
-import { writeFile } from 'node:fs/promises';
+import { Console, Effect, FileSystem } from 'effect';
+import type { Row } from './user-flow.mjs';
 
-const rowFailed = ({ results, vitals, timings }) => {
+const rowFailed = ({ results, vitals, timings }: Row) => {
   const outcomes = Object.values(results);
   return (
     outcomes.length === 0 ||
     outcomes.some(({ pass }) => pass !== true) ||
-    [...vitals, ...timings].some((measurement) => !measurement.pass)
+    [...vitals, ...timings].some((measurement) => measurement.pass === false)
   );
 };
 
-export const writeReport = (file, rows) => {
+export const writeReport = Effect.fnUntraced(function* (file: string, rows: readonly Row[]) {
   const report = {
     recordedAt: new Date().toISOString(),
     pass: !rows.some(rowFailed),
@@ -21,15 +22,16 @@ export const writeReport = (file, rows) => {
       timings: timings.map(({ text, ...timing }) => timing)
     }))
   };
-  return writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
-};
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.writeFileString(file, `${JSON.stringify(report, null, 2)}\n`).pipe(Effect.orDie);
+});
 
-export const printReport = (rows) => {
+export const printReport = Effect.fnUntraced(function* (rows: readonly Row[]) {
   let failed = false;
-  let printed;
+  let printed: string | undefined;
   for (const { width, results, vitals, timings, videoPath, screenshotPath, conditions } of rows) {
     if (conditions !== printed) {
-      console.log(conditions);
+      yield* Console.log(conditions);
       printed = conditions;
     }
     const entries = Object.entries(results);
@@ -37,16 +39,18 @@ export const printReport = (rows) => {
       entries.length === 0 ||
       entries.some(([, { pass }]) => pass !== true) ||
       vitals.some((vital) => vital.pass === false);
-    console.log(entries.length === 0 ? `${width}px  no results ❌` : `${width}px`);
+    yield* Console.log(entries.length === 0 ? `${width}px  no results ❌` : `${width}px`);
     for (const [key, { pass, detail }] of entries) {
-      console.log(`       ${pass === true ? '✅' : '❌'} ${key}${detail === undefined ? '' : ` — ${detail}`}`);
+      yield* Console.log(`       ${pass === true ? '✅' : '❌'} ${key}${detail === undefined ? '' : ` — ${detail}`}`);
     }
     for (const measurement of [...vitals, ...timings]) {
-      console.log(`       ${measurement.text}`);
+      yield* Console.log(`       ${measurement.text}`);
     }
-    for (const file of [videoPath, screenshotPath].filter(Boolean)) {
-      console.log(`       ${file}`);
+    for (const file of [videoPath, screenshotPath]) {
+      if (file) {
+        yield* Console.log(`       ${file}`);
+      }
     }
   }
   return failed;
-};
+});
