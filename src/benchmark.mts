@@ -1,18 +1,11 @@
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { Console, Effect, FileSystem, Schema } from 'effect';
 import type { Page } from 'playwright-core';
 import { message } from './errors.mjs';
 import { newContext, openPage, runJourney, type Session } from './journey.mjs';
-import type { Options } from './options.mjs';
-import type { BenchmarkRun } from './types.mjs';
+import type { Benchmark, BenchmarkRun } from './types.mjs';
+import { createBenchmarkId } from './utils.js';
 import { BenchmarkRunSchema } from './vitals.mjs';
-
-export interface BenchmarkWidth {
-  readonly width: number;
-  readonly runs: readonly BenchmarkRun[];
-  readonly conditions: string;
-}
 
 // Lighthouse's mobileSlow4G preset, with the DevTools adjustments Lighthouse applies for protocol-level throttling.
 export const throttle = { cpu: 4, latencyMs: 562.5, downloadKbps: 1474.56, uploadKbps: 675 };
@@ -34,19 +27,6 @@ const SavedBenchmarks = Schema.Record(
   Schema.Struct({ runs: Schema.Array(BenchmarkRunSchema), conditions: Schema.String, recordedAt: Schema.String })
 );
 export type SavedBenchmarks = typeof SavedBenchmarks.Type;
-
-const benchmarkKey = (options: Options, width: number) =>
-  JSON.stringify({
-    url: options.url,
-    width,
-    height: options.height,
-    waitFor: options.waitFor ?? null,
-    runs: options.runs,
-    throttle: options.throttle,
-    timezone: options.timezone ?? null,
-    locale: options.locale ?? null,
-    headers: options.headers ? createHash('sha256').update(JSON.stringify(options.headers)).digest('hex') : null
-  });
 
 export const loadSavedBenchmarks = Effect.fnUntraced(function* (file: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -83,17 +63,17 @@ const benchmarkRun = (session: Session, width: number, run: number) =>
     )
   );
 
-export const benchmarkWidths = Effect.fnUntraced(function* (
+export const getBenchmarks = Effect.fnUntraced(function* (
   session: Session,
   conditions: string,
   saved: SavedBenchmarks
 ) {
   const { options } = session;
   const store = { ...saved };
-  const benchmarks: BenchmarkWidth[] = [];
+  const benchmarks: Benchmark[] = [];
   for (const width of options.widths) {
-    const key = benchmarkKey(options, width);
-    const entry = options.reuseBenchmark ? store[key] : undefined;
+    const id = createBenchmarkId(options, width);
+    const entry = options.reuseBenchmark ? store[id] : undefined;
     if (entry) {
       benchmarks.push({ width, runs: entry.runs, conditions: `${entry.conditions} · recorded at ${entry.recordedAt}` });
       continue;
@@ -104,7 +84,7 @@ export const benchmarkWidths = Effect.fnUntraced(function* (
     );
     // A failed run leaves an empty benchmark run; measure again next time instead of reusing it.
     if (runs.every((run) => Object.keys(run).length > 0)) {
-      store[key] = { runs, conditions, recordedAt: new Date().toISOString() };
+      store[id] = { runs, conditions, recordedAt: new Date().toISOString() };
     }
     benchmarks.push({ width, runs, conditions });
   }

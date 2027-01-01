@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { Effect, FileSystem } from 'effect';
-import { benchmarkWidths, loadSavedBenchmarks, throttle } from './benchmark.mjs';
+import { getBenchmarks, loadSavedBenchmarks, throttle } from './benchmark.mjs';
 import { runCli } from './cli.mjs';
 import { evidenceRuns } from './journey.mjs';
 import { decodeOptions } from './options.mjs';
@@ -36,7 +36,7 @@ runCli(
         const saved = yield* loadSavedBenchmarks(path.join(options.out, 'benchmark.json'));
         const fs = yield* FileSystem.FileSystem;
         yield* fs.makeDirectory(options.out, { recursive: true }).pipe(Effect.orDie);
-        const benchmarks = yield* benchmarkWidths(session, conditions, saved);
+        const benchmarks = yield* getBenchmarks(session, conditions, saved);
         return yield* evidenceRuns(session, benchmarks);
       })
     );

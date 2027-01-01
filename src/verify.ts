@@ -1,4 +1,4 @@
-(checks: Checks, mode: Mode = 'evidence', benchmark: Benchmark | null = null, recording = false): string[] => {
+(checks: Checks, mode: Mode = 'evidence', benchmark: BenchmarkSummary | null = null, recording = false): string[] => {
   const display = mode === 'evidence';
   const ok = (pass: boolean | null | undefined) => (pass === undefined || pass === null ? '⏳' : pass ? '✅' : '❌');
 

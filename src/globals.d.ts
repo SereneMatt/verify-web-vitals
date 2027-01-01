@@ -5,7 +5,7 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 declare global {
   type Action = Types.Action;
-  type Benchmark = Types.Benchmark;
+  type BenchmarkSummary = Types.BenchmarkSummary;
   type BenchmarkRun = Types.BenchmarkRun;
   type CheckResult = Types.CheckResult;
   type Checks = Types.Checks;

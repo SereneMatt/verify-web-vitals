@@ -3,10 +3,9 @@ import path from 'node:path';
 import { Console, Effect, Schema } from 'effect';
 import type { Browser, BrowserContext, BrowserContextOptions, Page, Video } from 'playwright-core';
 import type { Options } from './options.mjs';
-import type { Benchmark, Mode, Results, Timing, Vital } from './types.mjs';
+import type { Benchmark, BenchmarkSummary, Mode, Results, Timing, Vital } from './types.mjs';
 import { message } from './errors.mjs';
 import { summarizeTimings, summarizeVitals, type Equals } from './vitals.mjs';
-import type { BenchmarkWidth } from './benchmark.mjs';
 
 export interface Session {
   readonly browser: Browser;
@@ -68,7 +67,7 @@ export const runJourney = (
   page: Page,
   session: Session,
   mode: Mode,
-  benchmark: Benchmark | null = null,
+  benchmark: BenchmarkSummary | null = null,
   recording = false
 ) => {
   const { options, verifySource, checksSource } = session;
@@ -173,7 +172,7 @@ const saveVideo = (video: Video, file: string) =>
     return file;
   });
 
-export const evidenceRuns = (session: Session, benchmarks: readonly BenchmarkWidth[]) =>
+export const evidenceRuns = (session: Session, benchmarks: readonly Benchmark[]) =>
   Effect.forEach(
     benchmarks,
     ({ width, runs, conditions }) =>

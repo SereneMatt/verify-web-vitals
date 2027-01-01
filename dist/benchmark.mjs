@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { Console, Effect, FileSystem, Schema } from 'effect';
 import { message } from './errors.mjs';
 import { newContext, openPage, runJourney } from './journey.mjs';
+import { createBenchmarkId } from './utils.js';
 import { BenchmarkRunSchema } from './vitals.mjs';
 // Lighthouse's mobileSlow4G preset, with the DevTools adjustments Lighthouse applies for protocol-level throttling.
 export const throttle = { cpu: 4, latencyMs: 562.5, downloadKbps: 1474.56, uploadKbps: 675 };
@@ -18,17 +18,6 @@ const applyThrottle = (page) => Effect.promise(async () => {
     });
 });
 const SavedBenchmarks = Schema.Record(Schema.String, Schema.Struct({ runs: Schema.Array(BenchmarkRunSchema), conditions: Schema.String, recordedAt: Schema.String }));
-const benchmarkKey = (options, width) => JSON.stringify({
-    url: options.url,
-    width,
-    height: options.height,
-    waitFor: options.waitFor ?? null,
-    runs: options.runs,
-    throttle: options.throttle,
-    timezone: options.timezone ?? null,
-    locale: options.locale ?? null,
-    headers: options.headers ? createHash('sha256').update(JSON.stringify(options.headers)).digest('hex') : null
-});
 export const loadSavedBenchmarks = Effect.fnUntraced(function* (file) {
     const fs = yield* FileSystem.FileSystem;
     if (!(yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false)))) {
@@ -52,13 +41,13 @@ const benchmarkRun = (session, width, run) => Effect.scoped(Effect.gen(function*
     const measured = yield* Effect.promise(() => page.evaluate('window.__verifyBenchmarkRun()'));
     return yield* Schema.decodeUnknownEffect(BenchmarkRunSchema)(measured).pipe(Effect.orDie);
 })).pipe(Effect.catchDefect((defect) => Console.error(`${width}px clean run ${run + 1}: ${message(defect)}`).pipe(Effect.as({}))));
-export const benchmarkWidths = Effect.fnUntraced(function* (session, conditions, saved) {
+export const getBenchmarks = Effect.fnUntraced(function* (session, conditions, saved) {
     const { options } = session;
     const store = { ...saved };
     const benchmarks = [];
     for (const width of options.widths) {
-        const key = benchmarkKey(options, width);
-        const entry = options.reuseBenchmark ? store[key] : undefined;
+        const id = createBenchmarkId(options, width);
+        const entry = options.reuseBenchmark ? store[id] : undefined;
         if (entry) {
             benchmarks.push({ width, runs: entry.runs, conditions: `${entry.conditions} · recorded at ${entry.recordedAt}` });
             continue;
@@ -66,7 +55,7 @@ export const benchmarkWidths = Effect.fnUntraced(function* (session, conditions,
         const runs = yield* Effect.forEach(Array.from({ length: options.runs }, (_, run) => run), (run) => benchmarkRun(session, width, run));
         // A failed run leaves an empty benchmark run; measure again next time instead of reusing it.
         if (runs.every((run) => Object.keys(run).length > 0)) {
-            store[key] = { runs, conditions, recordedAt: new Date().toISOString() };
+            store[id] = { runs, conditions, recordedAt: new Date().toISOString() };
         }
         benchmarks.push({ width, runs, conditions });
     }
