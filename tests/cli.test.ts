@@ -36,8 +36,8 @@ const dryRun = async (dir: string, checks: string, extra: string[] = [], expecte
     file,
     '--runs',
     '1',
-    '--no-video',
-    '--inp-not-applicable',
+    '--exclude',
+    'inp',
     '--out',
     dir,
     ...extra

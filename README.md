@@ -57,20 +57,20 @@ With the package installed locally, add `/** @param {import('@serenematt/verify-
 Then run:
 
 ```bash
-npx --yes github:SereneMatt/verify-web-vitals#v0.1.0 \
+npx --yes github:SereneMatt/verify-web-vitals#v0.2.0 \
   --url https://your-site.com \
   --widths 390,1440 \
   --checks ./checks.js \
   --wait-for h1 \
   --throttle \
-  --inp-not-applicable \
-  --no-video
+  --exclude inp \
+  --runs 1
 ```
 
 - `--throttle` emulates Lighthouse's mobile network and CPU.
 - `--wait-for` must match an element on the page, or the run waits and fails.
 
-With `--no-video` and one benchmark run (the dry-run default), vitals show no ✅ or ❌. Only checks set the exit code. Use `--no-video --runs 3` or record a video to apply budgets and require all applicable vitals.
+With one benchmark run and no `--record` (a dry run), vitals show no ✅ or ❌. Only checks set the exit code. Drop `--runs 1` (3 runs) or add `--record` to apply budgets and require all applicable vitals.
 
 ## Core Web Vitals
 
@@ -88,12 +88,12 @@ It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/doc
 
 The LCP line identifies the element and its resource URL when available, followed by TTFB, load delay, load time and render delay from the run closest to the median.
 
-Add `--no-video` for a dry run: it prints each check's measured value and saves `<out>/<width>px.png`.
+Without `--record`, a run prints each check's measured value and saves `<out>/<width>px.png`. Add `--record` to save `<out>/<width>px.webm` instead.
 
 To read a frame back from a recording:
 
 ```bash
-npx --yes -p github:SereneMatt/verify-web-vitals#v0.1.0 verify-web-vitals-frame output/390px.webm end final.png
+npx --yes -p github:SereneMatt/verify-web-vitals#v0.2.0 verify-web-vitals-frame output/390px.webm end final.png
 ```
 
 ## License

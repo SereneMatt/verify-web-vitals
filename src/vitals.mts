@@ -61,17 +61,17 @@ const sourceSuffix = (run: BenchmarkRun, name: VitalName) => {
 
 export interface SummaryOptions {
   readonly budgets: Partial<Readonly<Record<VitalName, number>>>;
-  readonly inpNotApplicable?: boolean;
+  readonly excluded?: readonly VitalName[];
   readonly recordVideo: boolean;
 }
 
 export const summarizeVitals = (
   runs: readonly BenchmarkRun[],
-  { budgets, inpNotApplicable = false, recordVideo }: SummaryOptions
+  { budgets, excluded: excludedNames = [], recordVideo }: SummaryOptions
 ): Vital[] =>
   (Object.entries(budgets) as [VitalName, number][]).map(([name, budget]): Vital => {
     const budgetText = name === 'CLS' ? `≤${budget}` : `≤${budget}ms`;
-    const excluded = name === 'INP' && inpNotApplicable;
+    const excluded = excludedNames.includes(name);
     const [onlyRun] = runs;
     if (!recordVideo && runs.length === 1 && onlyRun) {
       const value = onlyRun[name];
@@ -102,7 +102,7 @@ export const summarizeVitals = (
         name,
         status: 'not-applicable',
         pass: true,
-        text: 'INP Not applicable — explicitly excluded for this journey'
+        text: `${name} Not applicable — explicitly excluded for this journey`
       };
     }
     const measured = runs.map((run) => run[name]).filter((value): value is number => Number.isFinite(value));

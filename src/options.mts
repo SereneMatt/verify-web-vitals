@@ -3,12 +3,10 @@ import { Effect, FileSystem, Schema } from 'effect';
 import { ChecksNotFound, InvalidOptions, message } from './errors.mjs';
 import type { VitalName } from './types.mjs';
 
-export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget-lcp <ms>] [--budget-inp <ms>] [--budget-cls <score>] [--budget-long-task <ms>] [--inp-not-applicable] [--no-video] [--reuse-benchmark] [--header <name: value>]... [--timezone <IANA zone>] [--locale <BCP 47>] [--ignore-https-errors] [--hide-consent]`;
+export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget <metric=value,...>] [--exclude <metric,...>] [--record] [--header <name: value>]... [--ignore-https-errors] [--hide-consent]`;
 
 export interface ContextOptions {
   readonly extraHTTPHeaders?: Record<string, string>;
-  readonly timezoneId?: string;
-  readonly locale?: string;
   readonly ignoreHTTPSErrors?: boolean;
 }
 
@@ -24,12 +22,9 @@ export interface Options {
   readonly runs: number;
   readonly throttle: boolean;
   readonly budgets: Readonly<Record<VitalName, number>>;
-  readonly inpNotApplicable: boolean;
+  readonly excluded: readonly VitalName[];
   readonly recordVideo: boolean;
-  readonly reuseBenchmark: boolean;
   readonly headers: Readonly<Record<string, string>> | null;
-  readonly timezone: string | undefined;
-  readonly locale: string | undefined;
   readonly hideConsent: boolean;
   readonly contextOptions: ContextOptions;
 }
@@ -43,8 +38,29 @@ const rules = {
   budget: ['a number of 0 or more', Schema.FiniteFromString.check(Schema.isGreaterThanOrEqualTo(0))]
 } as const;
 
-const decodeNumber = (flag: string, raw: string, [rule, schema]: (typeof rules)[keyof typeof rules]) =>
-  Schema.decodeUnknownEffect(schema)(raw).pipe(Effect.mapError(() => invalid(`--${flag} ${raw} is not ${rule}`)));
+const decodeNumber = (flag: string, raw: string, [rule, schema]: (typeof rules)[keyof typeof rules], shown = raw) =>
+  Schema.decodeUnknownEffect(schema)(raw).pipe(Effect.mapError(() => invalid(`--${flag} ${shown} is not ${rule}`)));
+
+const vitalNames: Readonly<Record<string, VitalName>> = {
+  lcp: 'LCP',
+  inp: 'INP',
+  cls: 'CLS',
+  'long-task': 'Long task'
+};
+const defaultBudgets: Readonly<Record<VitalName, number>> = { LCP: 2500, INP: 200, CLS: 0.1, 'Long task': 200 };
+
+const decodeVitalName = (flag: string, key: string) => {
+  const name = vitalNames[key.toLowerCase()];
+  return name
+    ? Effect.succeed(name)
+    : Effect.fail(invalid(`--${flag} ${key}: unknown metric, expected lcp, inp, cls or long-task`));
+};
+
+const parseBudgets = (raw: string | undefined) =>
+  Effect.forEach(raw ? raw.split(',') : [], (entry) => {
+    const [key = '', value = ''] = entry.split('=');
+    return Effect.all([decodeVitalName('budget', key), decodeNumber('budget', value, rules.budget, entry)]);
+  }).pipe(Effect.map((entries) => ({ ...defaultBudgets, ...Object.fromEntries(entries) })));
 
 const parseHeaders = (raw: readonly string[]) =>
   Effect.forEach(raw, (header, index) => {
@@ -70,16 +86,10 @@ const parse = (args: readonly string[]) =>
           timeout: { type: 'string', default: '60000' },
           runs: { type: 'string' },
           throttle: { type: 'boolean', default: false },
-          'budget-lcp': { type: 'string', default: '2500' },
-          'budget-inp': { type: 'string', default: '200' },
-          'budget-cls': { type: 'string', default: '0.1' },
-          'budget-long-task': { type: 'string', default: '200' },
-          'inp-not-applicable': { type: 'boolean', default: false },
-          'no-video': { type: 'boolean', default: false },
-          'reuse-benchmark': { type: 'boolean', default: false },
+          budget: { type: 'string' },
+          exclude: { type: 'string' },
+          record: { type: 'boolean', default: false },
           header: { type: 'string', multiple: true, default: [] },
-          timezone: { type: 'string' },
-          locale: { type: 'string' },
           'ignore-https-errors': { type: 'boolean', default: false },
           'hide-consent': { type: 'boolean', default: false }
         }
@@ -100,7 +110,6 @@ export const decodeOptions = Effect.fnUntraced(function* (args: readonly string[
 
   const headers = yield* parseHeaders(values.header);
   const hasHeaders = values.header.length > 0;
-  const recordVideo = !values['no-video'];
   return {
     url,
     widths: yield* Effect.forEach(widths.split(','), (width) => decodeNumber('widths', width, rules.pixels)),
@@ -110,25 +119,17 @@ export const decodeOptions = Effect.fnUntraced(function* (args: readonly string[
     json: values.json,
     height: yield* decodeNumber('height', values.height, rules.pixels),
     timeout: yield* decodeNumber('timeout', values.timeout, rules.duration),
-    runs: yield* decodeNumber('runs', values.runs ?? (recordVideo ? '3' : '1'), rules.runs),
+    runs: yield* decodeNumber('runs', values.runs ?? '3', rules.runs),
     throttle: values.throttle,
-    budgets: {
-      LCP: yield* decodeNumber('budget-lcp', values['budget-lcp'], rules.budget),
-      INP: yield* decodeNumber('budget-inp', values['budget-inp'], rules.budget),
-      CLS: yield* decodeNumber('budget-cls', values['budget-cls'], rules.budget),
-      'Long task': yield* decodeNumber('budget-long-task', values['budget-long-task'], rules.budget)
-    },
-    inpNotApplicable: values['inp-not-applicable'],
-    recordVideo,
-    reuseBenchmark: values['reuse-benchmark'],
+    budgets: yield* parseBudgets(values.budget),
+    excluded: yield* Effect.forEach(values.exclude ? values.exclude.split(',') : [], (key) =>
+      decodeVitalName('exclude', key)
+    ),
+    recordVideo: values.record,
     headers: hasHeaders ? headers : null,
-    timezone: values.timezone,
-    locale: values.locale,
     hideConsent: values['hide-consent'],
     contextOptions: {
       ...(hasHeaders ? { extraHTTPHeaders: headers } : {}),
-      ...(values.timezone ? { timezoneId: values.timezone } : {}),
-      ...(values.locale ? { locale: values.locale } : {}),
       ...(values['ignore-https-errors'] ? { ignoreHTTPSErrors: true } : {})
     }
   } satisfies Options;

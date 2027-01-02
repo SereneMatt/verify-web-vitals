@@ -50,6 +50,20 @@ it('one dry benchmark run shows each vital and its budget without a pass or fail
 });
 
 it('one dry benchmark run marks an excluded INP as not applicable', () => {
-  const [inp] = summarizeVitals([{}], { recordVideo: false, inpNotApplicable: true, budgets: { INP: 200 } });
+  const [inp] = summarizeVitals([{}], { recordVideo: false, excluded: ['INP'], budgets: { INP: 200 } });
   expect(inp).toMatchObject({ status: 'not-applicable', pass: null, text: 'INP Not applicable · 1 run' });
+});
+
+it('an excluded vital passes as not applicable whatever its benchmark runs measured', () => {
+  const [lcp, cls] = summarizeVitals([{ LCP: 9000, CLS: 0.5 }, {}, { LCP: 9000, CLS: 0.5 }], {
+    recordVideo: true,
+    excluded: ['LCP'],
+    budgets: { LCP: 2500, CLS: 0.1 }
+  });
+  expect(lcp).toMatchObject({
+    status: 'not-applicable',
+    pass: true,
+    text: 'LCP Not applicable — explicitly excluded for this journey'
+  });
+  expect(cls).toMatchObject({ status: 'unavailable', pass: false });
 });

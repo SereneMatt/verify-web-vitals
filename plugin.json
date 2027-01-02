@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "serenematt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Measure Core Web Vitals along with functional checks, and record verification video.",
   "author": {
     "name": "SereneMatt",

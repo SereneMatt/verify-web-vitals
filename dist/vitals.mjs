@@ -50,9 +50,9 @@ const sourceSuffix = (run, name) => {
     const source = name === 'LCP' || name === 'Long task' ? run[`${name} source`] : undefined;
     return source ? ` · ${source}` : '';
 };
-export const summarizeVitals = (runs, { budgets, inpNotApplicable = false, recordVideo }) => Object.entries(budgets).map(([name, budget]) => {
+export const summarizeVitals = (runs, { budgets, excluded: excludedNames = [], recordVideo }) => Object.entries(budgets).map(([name, budget]) => {
     const budgetText = name === 'CLS' ? `≤${budget}` : `≤${budget}ms`;
-    const excluded = name === 'INP' && inpNotApplicable;
+    const excluded = excludedNames.includes(name);
     const [onlyRun] = runs;
     if (!recordVideo && runs.length === 1 && onlyRun) {
         const value = onlyRun[name];
@@ -83,7 +83,7 @@ export const summarizeVitals = (runs, { budgets, inpNotApplicable = false, recor
             name,
             status: 'not-applicable',
             pass: true,
-            text: 'INP Not applicable — explicitly excluded for this journey'
+            text: `${name} Not applicable — explicitly excluded for this journey`
         };
     }
     const measured = runs.map((run) => run[name]).filter((value) => Number.isFinite(value));

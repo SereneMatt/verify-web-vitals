@@ -22,7 +22,7 @@ const withRecorder = async (
     const checks = path.join(dir, 'checks.js');
     await writeFile(checks, "(verify) => { verify.check('content', () => ({pass: true})); }");
     const args = ['dist/record.mjs', '--url', url, '--widths', '390', '--checks', checks];
-    args.push('--runs', '1', '--no-video', '--out', dir);
+    args.push('--runs', '1', '--out', dir);
     await fn((...extra) => exec(process.execPath, [...args, ...extra]));
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -97,7 +97,7 @@ it('dry-run overlay labels measured and unavailable vitals without a pass or fai
 
 it('one dry benchmark run reports over-budget and missing vitals without failing checks', () =>
   withRecorder('data:text/html,' + encodeURIComponent('<h1 id="title">Static fixture</h1>'), async (run) => {
-    const { stdout } = await run('--budget-lcp', '0');
+    const { stdout } = await run('--budget', 'lcp=0');
     expect(stdout).toMatch(/LCP \d+ms .*#title · TTFB \d+ms, load delay \d+ms, load time \d+ms, render delay \d+ms/);
     expect(stdout).toMatch(/INP Unavailable/);
     expect(stdout.match(/ · 1 run/g)).toHaveLength(4);
@@ -111,7 +111,7 @@ it('a long main-thread task fails the default budget', () =>
         '<h1>Blocking fixture</h1><script>const end = performance.now() + 300; while (performance.now() < end) {}</script>'
       ),
     async (run) => {
-      const error = await run('--runs', '2', '--inp-not-applicable').then(
+      const error = await run('--runs', '2', '--exclude', 'inp').then(
         () => expect.unreachable('a long task over budget exits 1'),
         (failure: { code: number; stdout: string }) => failure
       );
@@ -135,7 +135,7 @@ it('a frame held open by a render-blocking stylesheet is not a long task', () =>
     },
     (url) =>
       withRecorder(url, async (run) => {
-        const { stdout } = await run('--inp-not-applicable');
+        const { stdout } = await run('--exclude', 'inp');
         const [, measured] = stdout.match(/Long task (\d+)ms/) ?? [];
         expect(Number(measured)).toBeLessThan(200);
       })

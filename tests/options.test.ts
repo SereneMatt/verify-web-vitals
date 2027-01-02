@@ -10,7 +10,7 @@ const failure = (...extra: string[]) => Effect.flip(decode(...extra));
 describe('decodeOptions', () => {
   it.effect('decodes numbers, budgets and headers', () =>
     Effect.gen(function* () {
-      const options = yield* decode('--runs', '2', '--budget-cls', '0', '--header', 'Authorization: Bearer a:b');
+      const options = yield* decode('--runs', '2', '--budget', 'cls=0', '--header', 'Authorization: Bearer a:b');
       expect(options.widths).toEqual([390, 1440]);
       expect(options.runs).toBe(2);
       expect(options.budgets).toEqual({ LCP: 2500, INP: 200, CLS: 0, 'Long task': 200 });
@@ -18,10 +18,35 @@ describe('decodeOptions', () => {
     })
   );
 
-  it.effect('defaults to three benchmark runs with a video and one without', () =>
+  it.effect('overrides listed budgets by case-insensitive key and keeps the rest at their defaults', () =>
     Effect.gen(function* () {
-      expect((yield* decode()).runs).toBe(3);
-      expect((yield* decode('--no-video')).runs).toBe(1);
+      const options = yield* decode('--budget', 'LCP=2000,long-task=150');
+      expect(options.budgets).toEqual({ LCP: 2000, INP: 200, CLS: 0.1, 'Long task': 150 });
+    })
+  );
+
+  it.effect('records video only with --record and defaults to three benchmark runs either way', () =>
+    Effect.gen(function* () {
+      expect(yield* decode()).toMatchObject({ recordVideo: false, runs: 3 });
+      expect(yield* decode('--record')).toMatchObject({ recordVideo: true, runs: 3 });
+    })
+  );
+
+  it.effect('rejects the flags 0.2.0 removed', () =>
+    Effect.gen(function* () {
+      for (const flag of [
+        '--budget-lcp=1',
+        '--budget-inp=1',
+        '--budget-cls=1',
+        '--budget-long-task=1',
+        '--inp-not-applicable',
+        '--no-video',
+        '--reuse-benchmark',
+        '--timezone=UTC',
+        '--locale=de-DE'
+      ]) {
+        expect((yield* failure(flag))._tag).toBe('InvalidOptions');
+      }
     })
   );
 
@@ -39,7 +64,23 @@ describe('decodeOptions', () => {
       expect((yield* failure('--runs', '1.5')).message).toMatch(/^--runs 1\.5 is not a whole number of at least 1/);
       expect((yield* failure('--height', '0')).message).toMatch(/^--height 0 is not a whole number above 0/);
       expect((yield* failure('--timeout=-5')).message).toMatch(/^--timeout -5 is not a number above 0/);
-      expect((yield* failure('--budget-lcp=-1')).message).toMatch(/^--budget-lcp -1 is not a number of 0 or more/);
+      expect((yield* failure('--budget=lcp=-1')).message).toMatch(/^--budget lcp=-1 is not a number of 0 or more/);
+    })
+  );
+
+  it.effect('rejects a metric key it does not know, listing the keys it does', () =>
+    Effect.gen(function* () {
+      expect((yield* failure('--budget', 'fid=100')).message).toMatch(
+        /^--budget fid: unknown metric, expected lcp, inp, cls or long-task\nUsage:/
+      );
+      expect((yield* failure('--exclude', 'fid')).message).toMatch(/^--exclude fid: unknown metric/);
+    })
+  );
+
+  it.effect('excludes each listed metric by case-insensitive key', () =>
+    Effect.gen(function* () {
+      expect((yield* decode('--exclude', 'INP,long-task')).excluded).toEqual(['INP', 'Long task']);
+      expect((yield* decode()).excluded).toEqual([]);
     })
   );
 

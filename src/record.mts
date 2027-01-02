@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { Effect, FileSystem } from 'effect';
-import { getBenchmarks, loadSavedBenchmarks, throttle } from './benchmark.mjs';
+import { getBenchmarks, throttle } from './benchmark.mjs';
 import { runCli } from './cli.mjs';
 import { evidenceRuns } from './user-flow.mjs';
 import { decodeOptions } from './options.mjs';
@@ -27,16 +27,13 @@ runCli(
             : 'not throttled',
           `headless Chromium ${browser.version()}`,
           `web-vitals ${vitals.version}`,
-          ...(options.timezone ? [`timezone ${options.timezone}`] : []),
-          ...(options.locale ? [`locale ${options.locale}`] : []),
           ...(options.headers ? [`headers ${Object.keys(options.headers).join(', ')}`] : [])
         ].join(' · ');
 
         const session = { browser, options, verifySource, checksSource, vitalsScript: vitals.script };
-        const saved = yield* loadSavedBenchmarks(path.join(options.out, 'benchmark.json'));
         const fs = yield* FileSystem.FileSystem;
         yield* fs.makeDirectory(options.out, { recursive: true }).pipe(Effect.orDie);
-        const benchmarks = yield* getBenchmarks(session, conditions, saved);
+        const benchmarks = yield* getBenchmarks(session, conditions);
         return yield* evidenceRuns(session, benchmarks);
       })
     );
