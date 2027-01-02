@@ -10,7 +10,7 @@ The runner is Node. `dist/verify.js`, `dist/vitals.js`, `dist/video-frame.js` an
 
 - Browser code written as a template string inside a Node module is a finding: oxfmt and the editor cannot see it.
 - Source is TypeScript in `src/`. `bun run build` compiles it into `dist/`, which is committed so `npx github:…` runs without a build. Edit `src/`, never `dist/`; CI fails when they disagree.
-- Node modules are `src/*.mts`. Browser files are `src/*.ts`, each one bare expression, built by `tsconfig.browser.json` with the DOM library and no Node types. Chromium runs the compiled `dist/*.js`.
+- Node modules are `src/*.mts`, with `src/utils.ts` as the exception for CLI parsing helpers. The `.ts` files listed in `tsconfig.browser.json` are bare expressions built with the DOM library and no Node types. Chromium runs their compiled `.js` files.
 - Types that cross between the two runtimes live in `src/types.mts` as plain TypeScript. A Node-side Schema that decodes one asserts at compile time that its type equals the shared one.
 - Browser code runs inside the page's own context. Everything it defines on `window` is visible to the page, so prefix internal hooks `__verify`, and keep `window.verify` the one public name.
 
@@ -29,7 +29,7 @@ A behaviour change in a contract needs a test that goes red without it.
 
 ## Tests
 
-- A test earns its run time by guarding behaviour this repo owns: output formatting, consent hiding, `verify.*` measurements, budgets. A test whose assertions would only go red if Playwright or Chromium broke is a finding.
+- A test earns its run time by guarding behaviour this repo owns: output formatting, consent hiding, `verify.*` measurements, thresholds. A test whose assertions would only go red if Playwright or Chromium broke is a finding.
 
 ## Comments
 

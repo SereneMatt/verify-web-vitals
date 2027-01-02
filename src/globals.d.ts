@@ -1,5 +1,5 @@
 import type * as WebVitals from 'web-vitals/attribution';
-import type * as Types from './checks.mjs';
+import type * as Types from './checks.mts';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 

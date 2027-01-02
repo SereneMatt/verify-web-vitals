@@ -2,9 +2,9 @@
 // Playwright's bundled ffmpeg only encodes, so frames are read back by seeking the video in Chromium.
 import path from 'node:path';
 import { Console, Effect, FileSystem } from 'effect';
-import { runCli } from './cli.mjs';
-import { InvalidOptions } from './errors.mjs';
-import { launchChromium, readExpression, skillDir } from './playwright.mjs';
+import { runCli } from './cli.mts';
+import { InvalidOptions } from './errors.mts';
+import { launchChromium, readExpression, skillDir } from './playwright.mts';
 
 const timeoutMs = 10_000;
 

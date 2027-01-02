@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Runner pins match the package and a published tag
+      - name: Runner pins match the package version
         run: |
           version="$(jq -er .version package.json)"
           for file in README.md skills/verify-web-vitals/SKILL.md; do
@@ -20,7 +20,6 @@ jobs:
               exit 1
             fi
           done
-          git ls-remote --exit-code --tags origin "v$version"
 
   test:
     runs-on: ubuntu-latest

@@ -36,9 +36,9 @@ const dryRun = async (dir: string, checks: string, extra: string[] = [], expecte
     file,
     '--runs',
     '1',
-    '--no-video',
-    '--inp-not-applicable',
-    '--out',
+    '--exclude',
+    'inp',
+    '--output-file',
     dir,
     ...extra
   ]);
@@ -61,31 +61,6 @@ it('each check prints its measured detail next to its status', () =>
     expect(stdout).toMatch(/✅ heading text — reads Hello/);
     expect(stdout).toMatch(/❌ width — 412px > 390px/);
     expect(stdout).toMatch(/✅ settled — 3 items/);
-  }));
-
-it('--hide-consent hides consent dialogs in the evidence run and says so', () =>
-  withDir(async (dir) => {
-    const stdout = await dryRun(
-      dir,
-      `(verify) => {
-        verify.check('dialogs', () => ({
-          pass: true,
-          detail: ['#onetrust-consent-sdk', '#CybotCookiebotDialog', '#didomi-host']
-            .map((selector) => getComputedStyle(document.querySelector(selector)).display)
-            .join(',')
-        }));
-        return async () => {};
-      }`,
-      [
-        '--url',
-        page(
-          '<div id="onetrust-consent-sdk">a</div><div id="CybotCookiebotDialog">b</div><div id="didomi-host">c</div>'
-        ),
-        '--hide-consent'
-      ]
-    );
-    expect(stdout).toMatch(/dialogs — none,none,none/);
-    expect(stdout).toMatch(/consent dialogs hidden in the evidence run/);
   }));
 
 it('verify.layoutShifts reports each shift with the elements that moved', () =>
@@ -117,6 +92,30 @@ it('a missing checks file exits 2 with usage instead of a stack trace', async ()
   expect(result.code).toBe(2);
   expect(result.stderr).toMatch(/--checks missing-checks\.js not found\nUsage:/);
 });
+
+it('reports the configured threshold and passes a median equal to it', () =>
+  withDir(async (dir) => {
+    const file = path.join(dir, 'report.json');
+    await dryRun(dir, `(verify) => { verify.check('heading', () => ({ pass: true })); }`, [
+      '--url',
+      page('<h1>Hello</h1>'),
+      '--json',
+      file,
+      '--runs',
+      '2',
+      '--threshold',
+      'cls=0'
+    ]);
+    const [row] = JSON.parse(await readFile(file, 'utf8')).widths;
+    expect(row.vitals).toContainEqual({
+      name: 'CLS',
+      status: 'measured',
+      median: 0,
+      worst: 0,
+      threshold: 0,
+      pass: true
+    });
+  }));
 
 it('verify.timing reports the median and worst of a journey duration across benchmark runs', () =>
   withDir(async (dir) => {

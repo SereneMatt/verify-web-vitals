@@ -24,7 +24,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           status=0
-          for file in package.json .claude-plugin/plugin.json; do
+          for file in package.json plugin.json; do
             found="$(jq -r .version "$file")"
             if [ "$found" != "$version" ]; then
               echo "::error file=$file::version $found, tag $GITHUB_REF_NAME"

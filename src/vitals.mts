@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { Effect, FileSystem, Schema } from 'effect';
-import { DependencyMissing } from './errors.mjs';
-import { bases, readExpression, setupHint, skillDir } from './playwright.mjs';
-import type { BenchmarkRun, Timing, Vital, VitalName } from './types.mjs';
+import { DependencyMissing } from './errors.mts';
+import { bases, readExpression, setupHint, skillDir } from './playwright.mts';
+import type { BenchmarkRun, Timing, Vital, VitalName } from './types.mts';
 
 export const BenchmarkRunSchema = Schema.Struct({
   LCP: Schema.optionalKey(Schema.Number),
@@ -60,18 +60,18 @@ const sourceSuffix = (run: BenchmarkRun, name: VitalName) => {
 };
 
 export interface SummaryOptions {
-  readonly budgets: Partial<Readonly<Record<VitalName, number>>>;
-  readonly inpNotApplicable?: boolean;
+  readonly thresholds: Partial<Readonly<Record<VitalName, number>>>;
+  readonly excluded?: readonly VitalName[];
   readonly recordVideo: boolean;
 }
 
 export const summarizeVitals = (
   runs: readonly BenchmarkRun[],
-  { budgets, inpNotApplicable = false, recordVideo }: SummaryOptions
+  { thresholds, excluded: excludedNames = [], recordVideo }: SummaryOptions
 ): Vital[] =>
-  (Object.entries(budgets) as [VitalName, number][]).map(([name, budget]): Vital => {
-    const budgetText = name === 'CLS' ? `≤${budget}` : `≤${budget}ms`;
-    const excluded = name === 'INP' && inpNotApplicable;
+  (Object.entries(thresholds) as [VitalName, number][]).map(([name, threshold]): Vital => {
+    const thresholdText = name === 'CLS' ? `≤${threshold}` : `≤${threshold}ms`;
+    const excluded = excludedNames.includes(name);
     const [onlyRun] = runs;
     if (!recordVideo && runs.length === 1 && onlyRun) {
       const value = onlyRun[name];
@@ -87,7 +87,7 @@ export const summarizeVitals = (
         };
       }
       const shown = measured ? format(name, value!) : 'Unavailable';
-      const detail = `1 run · budget ${budgetText}`;
+      const detail = `1 run · threshold ${thresholdText}`;
       return {
         name,
         status: measured ? 'measured' : 'unavailable',
@@ -102,7 +102,7 @@ export const summarizeVitals = (
         name,
         status: 'not-applicable',
         pass: true,
-        text: 'INP Not applicable — explicitly excluded for this journey'
+        text: `${name} Not applicable — explicitly excluded for this journey`
       };
     }
     const measured = runs.map((run) => run[name]).filter((value): value is number => Number.isFinite(value));
@@ -111,12 +111,12 @@ export const summarizeVitals = (
         name,
         status: 'unavailable',
         pass: false,
-        text: `${name} unavailable in ${runs.length - measured.length}/${runs.length} runs ${budgetText} ❌`
+        text: `${name} unavailable in ${runs.length - measured.length}/${runs.length} runs ${thresholdText} ❌`
       };
     }
     const mid = median(measured);
     const worst = Math.max(...measured);
-    const pass = mid <= budget;
+    const pass = mid <= threshold;
     const typical = runs.reduce((closest, run) =>
       Math.abs(run[name]! - mid) < Math.abs(closest[name]! - mid) ? run : closest
     );
@@ -125,9 +125,9 @@ export const summarizeVitals = (
       status: 'measured',
       median: mid,
       worst,
-      budget,
+      threshold,
       pass,
-      text: `${name} ${format(name, mid)} median / ${format(name, worst)} worst ${budgetText} ${pass ? '✅' : '❌'}${sourceSuffix(typical, name)}`
+      text: `${name} ${format(name, mid)} median / ${format(name, worst)} worst ${thresholdText} ${pass ? '✅' : '❌'}${sourceSuffix(typical, name)}`
     };
   });
 

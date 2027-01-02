@@ -119,7 +119,7 @@
             else if (vital.status === 'measured') {
                 value.style.color = vital.pass ? '#4ade80' : '#f87171';
                 value.textContent = `${formatVital(vital.name, vital.median)} ${ok(vital.pass)}`;
-                detail.textContent = `median · ${formatVital(vital.name, vital.worst)} worst · budget ≤${vital.budget}${vital.name === 'CLS' ? '' : 'ms'}`;
+                detail.textContent = `median · ${formatVital(vital.name, vital.worst)} worst · threshold ≤${vital.threshold}${vital.name === 'CLS' ? '' : 'ms'}`;
             }
             else if (vital.status === 'unavailable') {
                 value.style.color = '#f87171';

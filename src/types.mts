@@ -30,7 +30,7 @@ export type MeasuredVital = {
   readonly status: 'measured';
   readonly median: number;
   readonly worst: number;
-  readonly budget: number;
+  readonly threshold: number;
   readonly pass: boolean;
   readonly text: string;
 };

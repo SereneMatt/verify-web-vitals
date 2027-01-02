@@ -57,43 +57,42 @@ With the package installed locally, add `/** @param {import('@serenematt/verify-
 Then run:
 
 ```bash
-npx --yes github:SereneMatt/verify-web-vitals#v0.1.0 \
+npx --yes github:SereneMatt/verify-web-vitals#v0.2.0 \
   --url https://your-site.com \
   --widths 390,1440 \
   --checks ./checks.js \
   --wait-for h1 \
   --throttle \
-  --inp-not-applicable \
-  --no-video
+  --exclude inp \
+  --runs 1
 ```
 
 - `--throttle` emulates Lighthouse's mobile network and CPU.
 - `--wait-for` must match an element on the page, or the run waits and fails.
 
-With `--no-video` and one benchmark run (the dry-run default), vitals show no ✅ or ❌. Only checks set the exit code. Use `--no-video --runs 3` or record a video to apply budgets and require all applicable vitals.
+With one benchmark run and no `--record` (a dry run), vitals show no ✅ or ❌. Only checks set the exit code. Drop `--runs 1` (3 runs) or add `--record` to apply thresholds and require all applicable vitals.
 
 ## Core Web Vitals
 
-| Metric | Good (default budget) |
-| ------ | --------------------- |
-| LCP    | ≤ 2500 ms             |
-| INP    | ≤ 200 ms              |
-| CLS    | ≤ 0.1                 |
+Override the maximum median that passes for a metric with `--threshold lcp=2500,cls=0.1`. Metrics you omit keep their defaults.
 
-| Metric    | Good (default budget) |
-| --------- | --------------------- |
-| Long task | ≤ 200 ms              |
+| Metric    | Default threshold |
+| --------- | ----------------- |
+| LCP       | ≤ 2500 ms         |
+| INP       | ≤ 200 ms          |
+| CLS       | ≤ 0.1             |
+| Long task | ≤ 200 ms          |
 
 It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming), load included, so it catches hydration and third-party script work that no interaction overlaps. The 200 ms default matches INP's "good" threshold: a task that long delays any input that lands during it past that threshold.
 
 The LCP line identifies the element and its resource URL when available, followed by TTFB, load delay, load time and render delay from the run closest to the median.
 
-Add `--no-video` for a dry run: it prints each check's measured value and saves `<out>/<width>px.png`.
+Without `--record`, a run prints each check's measured value and saves `<width>px.png`. Add `--record` to save `<width>px.webm` instead. Set the directory with `--output-file <dir>` (default: `output`).
 
 To read a frame back from a recording:
 
 ```bash
-npx --yes -p github:SereneMatt/verify-web-vitals#v0.1.0 verify-web-vitals-frame output/390px.webm end final.png
+npx --yes -p github:SereneMatt/verify-web-vitals#v0.2.0 verify-web-vitals-frame output/390px.webm end final.png
 ```
 
 ## License

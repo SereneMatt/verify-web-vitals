@@ -62,3 +62,4 @@ export const launchChromium = Effect.acquireRelease(loadPlaywright.pipe(Effect.f
         ? error
         : new ChromiumLaunchFailed({ message: `Chromium did not launch: ${String(error)}` })
 }))), (browser) => Effect.ignore(Effect.tryPromise(() => browser.close())));
+export const newContext = (browser, options) => Effect.acquireRelease(Effect.promise(() => browser.newContext(options)), (context) => Effect.ignore(Effect.tryPromise(() => context.close())));

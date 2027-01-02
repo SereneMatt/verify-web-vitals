@@ -22,7 +22,7 @@ const withRecorder = async (
     const checks = path.join(dir, 'checks.js');
     await writeFile(checks, "(verify) => { verify.check('content', () => ({pass: true})); }");
     const args = ['dist/record.mjs', '--url', url, '--widths', '390', '--checks', checks];
-    args.push('--runs', '1', '--no-video', '--out', dir);
+    args.push('--runs', '1', '--output-file', dir);
     await fn((...extra) => exec(process.execPath, [...args, ...extra]));
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -63,13 +63,14 @@ it('benchmark rows render supplied results and fit mobile', async () => {
   const benchmark = {
     conditions: 'median · not throttled · headless Chromium · web-vitals',
     vitals: [
-      { name: 'LCP', status: 'measured', median: 100, worst: 120, budget: 50, pass: false },
+      { name: 'LCP', status: 'measured', median: 100, worst: 120, threshold: 50, pass: false },
       { name: 'INP', status: 'not-applicable', pass: true, text: 'INP Not applicable' },
       { name: 'CLS', status: 'unavailable', pass: false, text: 'CLS unavailable in 1/3 runs ≤0.1 ❌' }
     ]
   };
   await withOverlay(benchmark, async (page) => {
     expect(await page.locator('[data-metric="LCP"]').innerText()).toMatch(/100ms ❌/);
+    expect(await page.locator('[data-metric="LCP"]').innerText()).toMatch(/threshold ≤50ms/);
     expect(await page.locator('[data-metric="INP"]').innerText()).toMatch(/Not applicable/);
     expect(await page.locator('[data-metric="CLS"]').innerText()).toMatch(/Unavailable ❌/);
     expect(await page.locator('body').innerText()).not.toMatch(/⏳/);
@@ -85,34 +86,34 @@ it('benchmark rows render supplied results and fit mobile', async () => {
 it('dry-run overlay labels measured and unavailable vitals without a pass or fail mark', async () => {
   const vitals = summarizeVitals([{ 'Long task': 210 }], {
     recordVideo: false,
-    budgets: { 'Long task': 200, INP: 200 }
+    thresholds: { 'Long task': 200, INP: 200 }
   });
   await withOverlay({ vitals, conditions: 'dry run' }, async (page) => {
     const rows = await page.locator('[data-metric]').allInnerTexts();
-    expect(rows[0]).toMatch(/210ms.*1 run · budget ≤200ms/s);
-    expect(rows[1]).toMatch(/Unavailable.*1 run · budget ≤200ms/s);
+    expect(rows[0]).toMatch(/210ms.*1 run · threshold ≤200ms/s);
+    expect(rows[1]).toMatch(/Unavailable.*1 run · threshold ≤200ms/s);
     expect(rows.join('')).not.toMatch(/❌|✅/);
   });
 });
 
-it('one dry benchmark run reports over-budget and missing vitals without failing checks', () =>
+it('one dry benchmark run reports vitals above the threshold and missing vitals without failing checks', () =>
   withRecorder('data:text/html,' + encodeURIComponent('<h1 id="title">Static fixture</h1>'), async (run) => {
-    const { stdout } = await run('--budget-lcp', '0');
+    const { stdout } = await run('--threshold', 'lcp=0');
     expect(stdout).toMatch(/LCP \d+ms .*#title · TTFB \d+ms, load delay \d+ms, load time \d+ms, render delay \d+ms/);
     expect(stdout).toMatch(/INP Unavailable/);
     expect(stdout.match(/ · 1 run/g)).toHaveLength(4);
     expect(stdout).not.toMatch(/❌/);
   }));
 
-it('a long main-thread task fails the default budget', () =>
+it('a long main-thread task fails the default threshold', () =>
   withRecorder(
     'data:text/html,' +
       encodeURIComponent(
         '<h1>Blocking fixture</h1><script>const end = performance.now() + 300; while (performance.now() < end) {}</script>'
       ),
     async (run) => {
-      const error = await run('--runs', '2', '--inp-not-applicable').then(
-        () => expect.unreachable('a long task over budget exits 1'),
+      const error = await run('--runs', '2', '--exclude', 'inp').then(
+        () => expect.unreachable('a long task above the threshold exits 1'),
         (failure: { code: number; stdout: string }) => failure
       );
       expect(error.code).toBe(1);
@@ -135,7 +136,7 @@ it('a frame held open by a render-blocking stylesheet is not a long task', () =>
     },
     (url) =>
       withRecorder(url, async (run) => {
-        const { stdout } = await run('--inp-not-applicable');
+        const { stdout } = await run('--exclude', 'inp');
         const [, measured] = stdout.match(/Long task (\d+)ms/) ?? [];
         expect(Number(measured)).toBeLessThan(200);
       })
