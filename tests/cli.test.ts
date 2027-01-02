@@ -38,7 +38,7 @@ const dryRun = async (dir: string, checks: string, extra: string[] = [], expecte
     '1',
     '--exclude',
     'inp',
-    '--out',
+    '--output-file',
     dir,
     ...extra
   ]);
@@ -61,31 +61,6 @@ it('each check prints its measured detail next to its status', () =>
     expect(stdout).toMatch(/✅ heading text — reads Hello/);
     expect(stdout).toMatch(/❌ width — 412px > 390px/);
     expect(stdout).toMatch(/✅ settled — 3 items/);
-  }));
-
-it('--hide-consent hides consent dialogs in the evidence run and says so', () =>
-  withDir(async (dir) => {
-    const stdout = await dryRun(
-      dir,
-      `(verify) => {
-        verify.check('dialogs', () => ({
-          pass: true,
-          detail: ['#onetrust-consent-sdk', '#CybotCookiebotDialog', '#didomi-host']
-            .map((selector) => getComputedStyle(document.querySelector(selector)).display)
-            .join(',')
-        }));
-        return async () => {};
-      }`,
-      [
-        '--url',
-        page(
-          '<div id="onetrust-consent-sdk">a</div><div id="CybotCookiebotDialog">b</div><div id="didomi-host">c</div>'
-        ),
-        '--hide-consent'
-      ]
-    );
-    expect(stdout).toMatch(/dialogs — none,none,none/);
-    expect(stdout).toMatch(/consent dialogs hidden in the evidence run/);
   }));
 
 it('verify.layoutShifts reports each shift with the elements that moved', () =>

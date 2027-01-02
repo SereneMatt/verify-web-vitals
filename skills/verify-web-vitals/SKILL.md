@@ -32,7 +32,7 @@ Done when every criterion has an observable, a unit and a width list.
 
 One function expression in a scratchpad file.
 
-Hide third-party widgets that cover the overlay or the element under test with `verify.hide(selector)`: the evidence run discloses it on screen and the clean runs keep the widget, so vitals measure the real page. For OneTrust, Cookiebot and Didomi consent dialogs, `--hide-consent` does the same without a selector and adds the disclosure to the conditions line.
+Hide third-party widgets that cover the overlay or the element under test with `verify.hide(selector)`: the evidence run discloses it on screen and the clean runs keep the widget, so vitals measure the real page.
 
 For a criterion about how long part of the journey takes, call `verify.timing(name, ms)` from the journey with a duration you measured, such as `performance.now()` before an action to a resource's `responseEnd`. Each benchmark run records it under the run's throttling; the report prints its median and worst, and `--json` writes them under `timings`. The video does not show timings. A timing has no budget. It fails only when some benchmark runs record it and others do not; a timing no benchmark run records is not reported at all, so call it from the journey, not from a check. `verify.pause` skips its wait in benchmark runs, so wait with `verify.sleep` when the journey needs time to pass.
 
@@ -56,7 +56,7 @@ With multiple runs or a recording, every check and required vital must pass. An 
 
 ## 5. Record and report
 
-The same command without `--runs 1`, plus `--record --out <dir>`. Read back the frames that carry visual criteria and the final vitals frame:
+The same command without `--runs 1`, plus `--record --output-file <dir>`. Read back the frames that carry visual criteria and the final vitals frame:
 
 ```sh
 npx --yes -p github:SereneMatt/verify-web-vitals#v0.2.0 verify-web-vitals-frame <dir>/390px.webm <seconds|end> <frame.png>
@@ -74,7 +74,7 @@ Report each video path, the per-width results with measured values, the vitals m
 | ------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--url`, `--widths`, `--checks` | required                                 | Page, comma-separated widths, checks file                                                                                                                                                         |
 | `--wait-for <selector>`         | none                                     | Wait until the element is in the DOM before injecting                                                                                                                                             |
-| `--out <dir>`                   | `output`                                 | Where `<width>px.webm` goes                                                                                                                                                                       |
+| `--output-file <dir>`           | `output`                                 | Where `<width>px.webm` goes                                                                                                                                                                       |
 | `--json <file>`                 | none                                     | Also write the report as JSON: `recordedAt`, `pass`, and per width its conditions line, checks, vitals (median, worst, budget) and timings (median, worst). Written whether or not the run passes |
 | `--height <px>`                 | `900`                                    | Viewport and video height                                                                                                                                                                         |
 | `--timeout <ms>`                | `60000`                                  | Per run; a journey that never finishes fails that run                                                                                                                                             |
@@ -85,4 +85,3 @@ Report each video path, the per-width results with measured values, the vitals m
 | `--record`                      | off                                      | Record `<out>/<width>px.webm`; without it, saves `<out>/<width>px.png`                                                                                                                            |
 | `--header 'name: value'`        | none                                     | Request header on every request, repeatable (Playwright `extraHTTPHeaders`). The conditions line names the header, never its value                                                                |
 | `--ignore-https-errors`         | off                                      | Accept self-signed and otherwise invalid certificates, for local HTTPS                                                                                                                            |
-| `--hide-consent`                | off                                      | Evidence run only: hide OneTrust, Cookiebot and Didomi consent dialogs                                                                                                                            |

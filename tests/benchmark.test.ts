@@ -22,7 +22,7 @@ const withRecorder = async (
     const checks = path.join(dir, 'checks.js');
     await writeFile(checks, "(verify) => { verify.check('content', () => ({pass: true})); }");
     const args = ['dist/record.mjs', '--url', url, '--widths', '390', '--checks', checks];
-    args.push('--runs', '1', '--out', dir);
+    args.push('--runs', '1', '--output-file', dir);
     await fn((...extra) => exec(process.execPath, [...args, ...extra]));
   } finally {
     await rm(dir, { recursive: true, force: true });

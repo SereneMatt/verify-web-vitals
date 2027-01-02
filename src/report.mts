@@ -1,5 +1,5 @@
 import { Console, Effect, FileSystem } from 'effect';
-import type { Row } from './user-flow.mjs';
+import type { Row } from './user-flow.mts';
 
 const rowFailed = ({ results, vitals, timings }: Row) => {
   const outcomes = Object.values(results);

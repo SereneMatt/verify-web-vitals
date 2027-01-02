@@ -1,13 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { decodeOptions } from '../src/options.mts';
+import { getOptions } from '../src/options.mts';
 
 const required = ['--url', 'https://example.com', '--widths', '390,1440', '--checks', 'package.json'];
-const decode = (...extra: string[]) => decodeOptions([...required, ...extra]).pipe(Effect.provide(NodeServices.layer));
+const decode = (...extra: string[]) => getOptions([...required, ...extra]).pipe(Effect.provide(NodeServices.layer));
 const failure = (...extra: string[]) => Effect.flip(decode(...extra));
 
-describe('decodeOptions', () => {
+describe('getOptions', () => {
   it.effect('decodes numbers, budgets and headers', () =>
     Effect.gen(function* () {
       const options = yield* decode('--runs', '2', '--budget', 'cls=0', '--header', 'Authorization: Bearer a:b');
@@ -87,7 +87,7 @@ describe('decodeOptions', () => {
   it.effect('rejects a width that is not a whole number above 0', () =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(
-        decodeOptions(['--url', 'https://example.com', '--widths', '390,foo', '--checks', 'package.json']).pipe(
+        getOptions(['--url', 'https://example.com', '--widths', '390,foo', '--checks', 'package.json']).pipe(
           Effect.provide(NodeServices.layer)
         )
       );

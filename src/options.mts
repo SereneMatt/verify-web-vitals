@@ -1,9 +1,9 @@
-import { parseArgs } from 'node:util';
 import { Effect, FileSystem, Schema } from 'effect';
-import { ChecksNotFound, InvalidOptions, message } from './errors.mjs';
-import type { VitalName } from './types.mjs';
+import { ChecksNotFound, InvalidOptions } from './errors.mts';
+import type { VitalName } from './types.mts';
+import { getParsedArguments, getParsedHeaders } from './utils.ts';
 
-export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--out <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget <metric=value,...>] [--exclude <metric,...>] [--record] [--header <name: value>]... [--ignore-https-errors] [--hide-consent]`;
+export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--output-file <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget <metric=value,...>] [--exclude <metric,...>] [--record] [--header <name: value>]... [--ignore-https-errors]`;
 
 export interface ContextOptions {
   readonly extraHTTPHeaders?: Record<string, string>;
@@ -15,7 +15,7 @@ export interface Options {
   readonly widths: readonly number[];
   readonly checks: string;
   readonly waitFor: string | undefined;
-  readonly out: string;
+  readonly outputDirectory: string;
   readonly json: string | undefined;
   readonly height: number;
   readonly timeout: number;
@@ -25,7 +25,6 @@ export interface Options {
   readonly excluded: readonly VitalName[];
   readonly recordVideo: boolean;
   readonly headers: Readonly<Record<string, string>> | null;
-  readonly hideConsent: boolean;
   readonly contextOptions: ContextOptions;
 }
 
@@ -62,43 +61,8 @@ const parseBudgets = (raw: string | undefined) =>
     return Effect.all([decodeVitalName('budget', key), decodeNumber('budget', value, rules.budget, entry)]);
   }).pipe(Effect.map((entries) => ({ ...defaultBudgets, ...Object.fromEntries(entries) })));
 
-const parseHeaders = (raw: readonly string[]) =>
-  Effect.forEach(raw, (header, index) => {
-    const colon = header.indexOf(':');
-    return colon < 1
-      ? Effect.fail(invalid(`--header ${index + 1} is not in "name: value" form`))
-      : Effect.succeed([header.slice(0, colon).trim(), header.slice(colon + 1).trim()] as const);
-  }).pipe(Effect.map(Object.fromEntries<string>));
-
-const parse = (args: readonly string[]) =>
-  Effect.try({
-    try: () =>
-      parseArgs({
-        args: [...args],
-        options: {
-          url: { type: 'string' },
-          widths: { type: 'string' },
-          checks: { type: 'string' },
-          'wait-for': { type: 'string' },
-          out: { type: 'string', default: 'output' },
-          json: { type: 'string' },
-          height: { type: 'string', default: '900' },
-          timeout: { type: 'string', default: '60000' },
-          runs: { type: 'string' },
-          throttle: { type: 'boolean', default: false },
-          budget: { type: 'string' },
-          exclude: { type: 'string' },
-          record: { type: 'boolean', default: false },
-          header: { type: 'string', multiple: true, default: [] },
-          'ignore-https-errors': { type: 'boolean', default: false },
-          'hide-consent': { type: 'boolean', default: false }
-        }
-      }).values,
-    catch: (error) => invalid(message(error))
-  });
-
-export const decodeOptions = Effect.fnUntraced(function* (args: readonly string[]) {
-  const values = yield* parse(args);
+export const getOptions = Effect.fnUntraced(function* (args: readonly string[]) {
+  const values = yield* getParsedArguments(args).pipe(Effect.mapError((error) => invalid(error.message)));
   const { url, widths, checks } = values;
   if (!url || !widths || !checks) {
     return yield* new InvalidOptions({ message: usage });
@@ -108,14 +72,14 @@ export const decodeOptions = Effect.fnUntraced(function* (args: readonly string[
     return yield* new ChecksNotFound({ message: `--checks ${checks} not found\n${usage}` });
   }
 
-  const headers = yield* parseHeaders(values.header);
+  const headers = yield* getParsedHeaders(values.header).pipe(Effect.mapError((error) => invalid(error.message)));
   const hasHeaders = values.header.length > 0;
   return {
     url,
     widths: yield* Effect.forEach(widths.split(','), (width) => decodeNumber('widths', width, rules.pixels)),
     checks,
     waitFor: values['wait-for'],
-    out: values.out,
+    outputDirectory: values['output-file'],
     json: values.json,
     height: yield* decodeNumber('height', values.height, rules.pixels),
     timeout: yield* decodeNumber('timeout', values.timeout, rules.duration),
@@ -127,7 +91,6 @@ export const decodeOptions = Effect.fnUntraced(function* (args: readonly string[
     ),
     recordVideo: values.record,
     headers: hasHeaders ? headers : null,
-    hideConsent: values['hide-consent'],
     contextOptions: {
       ...(hasHeaders ? { extraHTTPHeaders: headers } : {}),
       ...(values['ignore-https-errors'] ? { ignoreHTTPSErrors: true } : {})

@@ -2,10 +2,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { Console, Effect, Schema } from 'effect';
 import type { Browser, BrowserContext, BrowserContextOptions, Page, Video } from 'playwright-core';
-import type { Options } from './options.mjs';
-import type { Benchmark, BenchmarkSummary, Mode, Results, Timing, Vital } from './types.mjs';
-import { message } from './errors.mjs';
-import { summarizeTimings, summarizeVitals, type Equals } from './vitals.mjs';
+import type { Options } from './options.mts';
+import type { Benchmark, BenchmarkSummary, Mode, Results, Timing, Vital } from './types.mts';
+import { message } from './errors.mts';
+import { summarizeTimings, summarizeVitals, type Equals } from './vitals.mts';
 
 export interface Session {
   readonly browser: Browser;
@@ -31,12 +31,6 @@ const ResultsSchema = Schema.Record(
 );
 
 true satisfies Equals<typeof ResultsSchema.Type, Results>;
-
-export const consentDialogs = [
-  { vendor: 'OneTrust', selector: '#onetrust-consent-sdk' },
-  { vendor: 'Cookiebot', selector: '#CybotCookiebotDialog' },
-  { vendor: 'Didomi', selector: '#didomi-host' }
-];
 
 export const newContext = (browser: Browser, options: BrowserContextOptions) =>
   Effect.acquireRelease(
@@ -77,13 +71,6 @@ export const runJourney = (
       const selector = options.waitFor;
       yield* Effect.promise(() => page.waitForSelector(selector, { state: 'attached', timeout: options.timeout }));
     }
-    if (mode === 'evidence' && options.hideConsent) {
-      yield* Effect.promise(() =>
-        page.addStyleTag({
-          content: `${consentDialogs.map(({ selector }) => selector).join(',')}{display:none!important}`
-        })
-      );
-    }
     yield* Effect.promise(() =>
       page.evaluate(
         `(${verifySource})(${checksSource}, ${JSON.stringify(mode)}, ${JSON.stringify(benchmark)}, ${recording})`
@@ -104,14 +91,11 @@ const evidenceRun = (
   width: number,
   vitals: Vital[],
   timings: Timing[],
-  benchmarkConditions: string
+  conditions: string
 ) =>
   Effect.gen(function* () {
     const { browser, options } = session;
-    const { recordVideo, out } = options;
-    const conditions = options.hideConsent
-      ? `${benchmarkConditions} · consent dialogs hidden in the evidence run (${consentDialogs.map(({ vendor }) => vendor).join(', ')})`
-      : benchmarkConditions;
+    const { recordVideo, outputDirectory } = options;
     const viewport = { width, height: options.height };
 
     const { results, screenshotPath, video } = yield* Effect.scoped(
@@ -119,7 +103,7 @@ const evidenceRun = (
         const context = yield* newContext(browser, {
           ...options.contextOptions,
           viewport,
-          ...(recordVideo ? { recordVideo: { dir: out, size: viewport } } : {})
+          ...(recordVideo ? { recordVideo: { dir: outputDirectory, size: viewport } } : {})
         });
         const page = yield* openPage(context);
         const results = yield* Effect.gen(function* () {
@@ -149,7 +133,7 @@ const evidenceRun = (
         );
         let screenshotPath: string | undefined;
         if (!recordVideo) {
-          const file = path.resolve(out, `${width}px.png`);
+          const file = path.resolve(outputDirectory, `${width}px.png`);
           screenshotPath = yield* Effect.promise(() => page.screenshot({ path: file })).pipe(
             Effect.as(file),
             Effect.catchDefect((defect) =>
@@ -161,7 +145,7 @@ const evidenceRun = (
       })
     );
 
-    const videoPath = video ? yield* saveVideo(video, path.resolve(out, `${width}px.webm`)) : undefined;
+    const videoPath = video ? yield* saveVideo(video, path.resolve(outputDirectory, `${width}px.webm`)) : undefined;
     return { width, results, vitals, timings, videoPath, screenshotPath, conditions } satisfies Row;
   });
 

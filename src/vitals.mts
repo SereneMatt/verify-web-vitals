@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { Effect, FileSystem, Schema } from 'effect';
-import { DependencyMissing } from './errors.mjs';
-import { bases, readExpression, setupHint, skillDir } from './playwright.mjs';
-import type { BenchmarkRun, Timing, Vital, VitalName } from './types.mjs';
+import { DependencyMissing } from './errors.mts';
+import { bases, readExpression, setupHint, skillDir } from './playwright.mts';
+import type { BenchmarkRun, Timing, Vital, VitalName } from './types.mts';
 
 export const BenchmarkRunSchema = Schema.Struct({
   LCP: Schema.optionalKey(Schema.Number),

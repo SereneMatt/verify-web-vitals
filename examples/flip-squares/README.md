@@ -24,5 +24,5 @@ node dist/record.mjs \
   --wait-for '[data-square]' \
   --throttle \
   --record \
-  --out examples/flip-squares/videos
+  --output-file examples/flip-squares/videos
 ```

@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { Effect, FileSystem } from 'effect';
-import { getBenchmarks, throttle } from './benchmark.mjs';
-import { runCli } from './cli.mjs';
-import { evidenceRuns } from './user-flow.mjs';
-import { decodeOptions } from './options.mjs';
-import { launchChromium, readExpression, skillDir } from './playwright.mjs';
-import { printReport, writeReport } from './report.mjs';
-import { loadVitals } from './vitals.mjs';
+import { getBenchmarks, throttle } from './benchmark.mts';
+import { runCli } from './cli.mts';
+import { evidenceRuns } from './user-flow.mts';
+import { getOptions } from './options.mts';
+import { launchChromium, readExpression, skillDir } from './playwright.mts';
+import { printReport, writeReport } from './report.mts';
+import { loadVitals } from './vitals.mts';
 
 runCli(
   Effect.gen(function* () {
-    const options = yield* decodeOptions(process.argv.slice(2));
+    const options = yield* getOptions(process.argv.slice(2));
     const verifySource = yield* readExpression(path.join(skillDir, 'dist', 'verify.js'));
     const checksSource = yield* readExpression(options.checks);
     const vitals = yield* loadVitals;
@@ -32,7 +32,7 @@ runCli(
 
         const session = { browser, options, verifySource, checksSource, vitalsScript: vitals.script };
         const fs = yield* FileSystem.FileSystem;
-        yield* fs.makeDirectory(options.out, { recursive: true }).pipe(Effect.orDie);
+        yield* fs.makeDirectory(options.outputDirectory, { recursive: true }).pipe(Effect.orDie);
         const benchmarks = yield* getBenchmarks(session, conditions);
         return yield* evidenceRuns(session, benchmarks);
       })

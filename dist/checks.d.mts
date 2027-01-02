@@ -1,5 +1,5 @@
-import type { Results } from './types.mjs';
-export type * from './types.mjs';
+import type { Results } from './types.mts';
+export type * from './types.mts';
 export interface Evaluation {
     readonly pass: boolean | null | undefined;
     readonly detail?: string;

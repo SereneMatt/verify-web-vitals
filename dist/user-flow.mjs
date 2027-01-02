@@ -5,11 +5,6 @@ import { message } from './errors.mjs';
 import { summarizeTimings, summarizeVitals } from './vitals.mjs';
 const ResultsSchema = Schema.Record(Schema.String, Schema.Struct({ pass: Schema.NullOr(Schema.Boolean), detail: Schema.optionalKey(Schema.String) }));
 true;
-export const consentDialogs = [
-    { vendor: 'OneTrust', selector: '#onetrust-consent-sdk' },
-    { vendor: 'Cookiebot', selector: '#CybotCookiebotDialog' },
-    { vendor: 'Didomi', selector: '#didomi-host' }
-];
 export const newContext = (browser, options) => Effect.acquireRelease(Effect.promise(() => browser.newContext(options)), (context) => Effect.ignore(Effect.tryPromise(() => context.close())));
 export const openPage = (context) => Effect.promise(async () => {
     const page = await context.newPage();
@@ -36,11 +31,6 @@ export const runJourney = (page, session, mode, benchmark = null, recording = fa
             const selector = options.waitFor;
             yield* Effect.promise(() => page.waitForSelector(selector, { state: 'attached', timeout: options.timeout }));
         }
-        if (mode === 'evidence' && options.hideConsent) {
-            yield* Effect.promise(() => page.addStyleTag({
-                content: `${consentDialogs.map(({ selector }) => selector).join(',')}{display:none!important}`
-            }));
-        }
         yield* Effect.promise(() => page.evaluate(`(${verifySource})(${checksSource}, ${JSON.stringify(mode)}, ${JSON.stringify(benchmark)}, ${recording})`));
         const results = yield* Effect.promise(() => page.evaluate('window.verify.run()')).pipe(Effect.timeoutOrElse({
             duration: options.timeout,
@@ -49,18 +39,15 @@ export const runJourney = (page, session, mode, benchmark = null, recording = fa
         return yield* Schema.decodeUnknownEffect(ResultsSchema)(results).pipe(Effect.orDie);
     });
 };
-const evidenceRun = (session, width, vitals, timings, benchmarkConditions) => Effect.gen(function* () {
+const evidenceRun = (session, width, vitals, timings, conditions) => Effect.gen(function* () {
     const { browser, options } = session;
-    const { recordVideo, out } = options;
-    const conditions = options.hideConsent
-        ? `${benchmarkConditions} · consent dialogs hidden in the evidence run (${consentDialogs.map(({ vendor }) => vendor).join(', ')})`
-        : benchmarkConditions;
+    const { recordVideo, outputDirectory } = options;
     const viewport = { width, height: options.height };
     const { results, screenshotPath, video } = yield* Effect.scoped(Effect.gen(function* () {
         const context = yield* newContext(browser, {
             ...options.contextOptions,
             viewport,
-            ...(recordVideo ? { recordVideo: { dir: out, size: viewport } } : {})
+            ...(recordVideo ? { recordVideo: { dir: outputDirectory, size: viewport } } : {})
         });
         const page = yield* openPage(context);
         const results = yield* Effect.gen(function* () {
@@ -77,12 +64,12 @@ const evidenceRun = (session, width, vitals, timings, benchmarkConditions) => Ef
         }).pipe(Effect.catchDefect((defect) => Console.error(`${width}px evidence run: ${message(defect)}`).pipe(Effect.as({ error: { pass: false, detail: message(defect) } }))));
         let screenshotPath;
         if (!recordVideo) {
-            const file = path.resolve(out, `${width}px.png`);
+            const file = path.resolve(outputDirectory, `${width}px.png`);
             screenshotPath = yield* Effect.promise(() => page.screenshot({ path: file })).pipe(Effect.as(file), Effect.catchDefect((defect) => Console.error(`${width}px screenshot: ${message(defect)}`).pipe(Effect.as(undefined))));
         }
         return { results, screenshotPath, video: page.video() };
     }));
-    const videoPath = video ? yield* saveVideo(video, path.resolve(out, `${width}px.webm`)) : undefined;
+    const videoPath = video ? yield* saveVideo(video, path.resolve(outputDirectory, `${width}px.webm`)) : undefined;
     return { width, results, vitals, timings, videoPath, screenshotPath, conditions };
 });
 const saveVideo = (video, file) => Effect.promise(async () => {
