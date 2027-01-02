@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
-import type { Browser, BrowserType } from 'playwright-core';
+import type { Browser, BrowserContextOptions, BrowserType } from 'playwright-core';
 import { ChromiumLaunchFailed, DependencyMissing, message } from './errors.mts';
 
 export const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,3 +85,9 @@ export const launchChromium = Effect.acquireRelease(
   ),
   (browser) => Effect.ignore(Effect.tryPromise(() => browser.close()))
 );
+
+export const newContext = (browser: Browser, options: BrowserContextOptions) =>
+  Effect.acquireRelease(
+    Effect.promise(() => browser.newContext(options)),
+    (context) => Effect.ignore(Effect.tryPromise(() => context.close()))
+  );

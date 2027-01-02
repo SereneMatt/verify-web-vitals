@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Effect, FileSystem } from 'effect';
 import { getBenchmarks, throttle } from './benchmark.mjs';
 import { runCli } from './cli.mjs';
-import { evidenceRuns } from './user-flow.mjs';
+import { runVerification } from './user-flow.mjs';
 import { getOptions } from './options.mjs';
 import { launchChromium, readExpression, skillDir } from './playwright.mjs';
 import { printReport, writeReport } from './report.mjs';
@@ -29,7 +29,7 @@ runCli(Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         yield* fs.makeDirectory(options.outputDirectory, { recursive: true }).pipe(Effect.orDie);
         const benchmarks = yield* getBenchmarks(session, conditions);
-        return yield* evidenceRuns(session, benchmarks);
+        return yield* runVerification(session, benchmarks);
     }));
     if (options.json) {
         yield* writeReport(options.json, rows);

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Effect, FileSystem } from 'effect';
 import { getBenchmarks, throttle } from './benchmark.mts';
 import { runCli } from './cli.mts';
-import { evidenceRuns } from './user-flow.mts';
+import { runVerification } from './user-flow.mts';
 import { getOptions } from './options.mts';
 import { launchChromium, readExpression, skillDir } from './playwright.mts';
 import { printReport, writeReport } from './report.mts';
@@ -34,7 +34,7 @@ runCli(
         const fs = yield* FileSystem.FileSystem;
         yield* fs.makeDirectory(options.outputDirectory, { recursive: true }).pipe(Effect.orDie);
         const benchmarks = yield* getBenchmarks(session, conditions);
-        return yield* evidenceRuns(session, benchmarks);
+        return yield* runVerification(session, benchmarks);
       })
     );
 

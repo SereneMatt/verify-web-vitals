@@ -1,6 +1,8 @@
 import { Console, Effect, Schema } from 'effect';
 import { message } from './errors.mjs';
-import { newContext, openPage, runJourney } from './user-flow.mjs';
+import { newContext } from './playwright.mjs';
+import { simulateUserActions } from './simulate-user-interaction.mjs';
+import { verifyUserInteractions } from './verify-user-interactions.mjs';
 import { BenchmarkRunSchema } from './vitals.mjs';
 // Lighthouse's mobileSlow4G preset, with the DevTools adjustments Lighthouse applies for protocol-level throttling.
 export const throttle = { cpu: 4, latencyMs: 562.5, downloadKbps: 1474.56, uploadKbps: 675 };
@@ -21,12 +23,12 @@ const benchmarkRun = (session, width, run) => Effect.scoped(Effect.gen(function*
         ...options.contextOptions,
         viewport: { width, height: options.height }
     });
-    const page = yield* openPage(context);
+    const page = yield* simulateUserActions(context);
     if (options.throttle) {
         yield* applyThrottle(page);
     }
     yield* Effect.promise(() => page.addInitScript({ content: vitalsScript }));
-    yield* runJourney(page, session, 'clean');
+    yield* verifyUserInteractions(page, session, 'clean');
     yield* Effect.promise(() => page.evaluate('window.__verifyVitalsSettled(1000)'));
     const measured = yield* Effect.promise(() => page.evaluate('window.__verifyBenchmarkRun()'));
     return yield* Schema.decodeUnknownEffect(BenchmarkRunSchema)(measured).pipe(Effect.orDie);
