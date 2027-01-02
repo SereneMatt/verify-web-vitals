@@ -16,14 +16,14 @@ The sequence of page interactions used for both performance measurement and acce
 **Check**:
 An acceptance criterion the journey asserts about the page, such as a heading being present.
 
-**Budget**:
-The threshold a vital must stay within to pass. Each vital has a default budget the user can override. A single benchmark run without a video shows it but does not apply it.
+**Threshold**:
+The maximum median value that passes for a vital. Each vital has a default threshold the user can override. A single benchmark run without a video shows it but does not apply it.
 
 **Runner failure**:
 A run that could not decide pass or fail, such as bad options, a missing checks file or a browser that would not launch. A benchmark run that fails only leaves its vitals unavailable.
 
 **Timing**:
-A duration the journey measures and records with `verify.timing`. Each benchmark run records one, and the report gives the median and worst. Unlike a vital, it has no budget.
+A duration the journey measures and records with `verify.timing`. Each benchmark run records one, and the report gives the median and worst. Unlike a vital, it has no threshold.
 
 **Long task**:
 The most main-thread work in one Long Animation Frame in a journey, load included: the frame's blocking duration plus 50ms. A frame held open only by render-blocking downloads has no blocking duration, so it is not a Long task however long it lasts. Printed with the frame's top scripts by invoker or source URL.

@@ -15,7 +15,7 @@ export const getParsedArguments = (args) => Effect.try({
             timeout: { type: 'string', default: '60000' },
             runs: { type: 'string' },
             throttle: { type: 'boolean', default: false },
-            budget: { type: 'string' },
+            threshold: { type: 'string' },
             exclude: { type: 'string' },
             record: { type: 'boolean', default: false },
             header: { type: 'string', multiple: true, default: [] },

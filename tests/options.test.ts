@@ -8,20 +8,20 @@ const decode = (...extra: string[]) => getOptions([...required, ...extra]).pipe(
 const failure = (...extra: string[]) => Effect.flip(decode(...extra));
 
 describe('getOptions', () => {
-  it.effect('decodes numbers, budgets and headers', () =>
+  it.effect('decodes numbers, thresholds and headers', () =>
     Effect.gen(function* () {
-      const options = yield* decode('--runs', '2', '--budget', 'cls=0', '--header', 'Authorization: Bearer a:b');
+      const options = yield* decode('--runs', '2', '--threshold', 'cls=0', '--header', 'Authorization: Bearer a:b');
       expect(options.widths).toEqual([390, 1440]);
       expect(options.runs).toBe(2);
-      expect(options.budgets).toEqual({ LCP: 2500, INP: 200, CLS: 0, 'Long task': 200 });
+      expect(options.thresholds).toEqual({ LCP: 2500, INP: 200, CLS: 0, 'Long task': 200 });
       expect(options.headers).toEqual({ Authorization: 'Bearer a:b' });
     })
   );
 
-  it.effect('overrides listed budgets by case-insensitive key and keeps the rest at their defaults', () =>
+  it.effect('overrides listed thresholds by case-insensitive key and keeps the rest at their defaults', () =>
     Effect.gen(function* () {
-      const options = yield* decode('--budget', 'LCP=2000,long-task=150');
-      expect(options.budgets).toEqual({ LCP: 2000, INP: 200, CLS: 0.1, 'Long task': 150 });
+      const options = yield* decode('--threshold', 'LCP=2000,long-task=150');
+      expect(options.thresholds).toEqual({ LCP: 2000, INP: 200, CLS: 0.1, 'Long task': 150 });
     })
   );
 
@@ -32,9 +32,10 @@ describe('getOptions', () => {
     })
   );
 
-  it.effect('rejects the flags 0.2.0 removed', () =>
+  it.effect('rejects removed flags', () =>
     Effect.gen(function* () {
       for (const flag of [
+        '--budget=lcp=1',
         '--budget-lcp=1',
         '--budget-inp=1',
         '--budget-cls=1',
@@ -64,14 +65,16 @@ describe('getOptions', () => {
       expect((yield* failure('--runs', '1.5')).message).toMatch(/^--runs 1\.5 is not a whole number of at least 1/);
       expect((yield* failure('--height', '0')).message).toMatch(/^--height 0 is not a whole number above 0/);
       expect((yield* failure('--timeout=-5')).message).toMatch(/^--timeout -5 is not a number above 0/);
-      expect((yield* failure('--budget=lcp=-1')).message).toMatch(/^--budget lcp=-1 is not a number of 0 or more/);
+      expect((yield* failure('--threshold=lcp=-1')).message).toMatch(
+        /^--threshold lcp=-1 is not a number of 0 or more/
+      );
     })
   );
 
   it.effect('rejects a metric key it does not know, listing the keys it does', () =>
     Effect.gen(function* () {
-      expect((yield* failure('--budget', 'fid=100')).message).toMatch(
-        /^--budget fid: unknown metric, expected lcp, inp, cls or long-task\nUsage:/
+      expect((yield* failure('--threshold', 'fid=100')).message).toMatch(
+        /^--threshold fid: unknown metric, expected lcp, inp, cls or long-task\nUsage:/
       );
       expect((yield* failure('--exclude', 'fid')).message).toMatch(/^--exclude fid: unknown metric/);
     })

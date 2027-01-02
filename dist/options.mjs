@@ -1,13 +1,13 @@
 import { Effect, FileSystem, Schema } from 'effect';
 import { ChecksNotFound, InvalidOptions } from './errors.mjs';
 import { getParsedArguments, getParsedHeaders } from './utils.js';
-export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--output-file <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget <metric=value,...>] [--exclude <metric,...>] [--record] [--header <name: value>]... [--ignore-https-errors]`;
+export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--output-file <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--threshold <metric=value,...>] [--exclude <metric,...>] [--record] [--header <name: value>]... [--ignore-https-errors]`;
 const invalid = (message) => new InvalidOptions({ message: `${message}\n${usage}` });
 const rules = {
     runs: ['a whole number of at least 1', Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThan(0))],
     pixels: ['a whole number above 0', Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThan(0))],
     duration: ['a number above 0', Schema.FiniteFromString.check(Schema.isGreaterThan(0))],
-    budget: ['a number of 0 or more', Schema.FiniteFromString.check(Schema.isGreaterThanOrEqualTo(0))]
+    threshold: ['a number of 0 or more', Schema.FiniteFromString.check(Schema.isGreaterThanOrEqualTo(0))]
 };
 const decodeNumber = (flag, raw, [rule, schema], shown = raw) => Schema.decodeUnknownEffect(schema)(raw).pipe(Effect.mapError(() => invalid(`--${flag} ${shown} is not ${rule}`)));
 const vitalNames = {
@@ -16,17 +16,17 @@ const vitalNames = {
     cls: 'CLS',
     'long-task': 'Long task'
 };
-const defaultBudgets = { LCP: 2500, INP: 200, CLS: 0.1, 'Long task': 200 };
+const defaultThresholds = { LCP: 2500, INP: 200, CLS: 0.1, 'Long task': 200 };
 const decodeVitalName = (flag, key) => {
     const name = vitalNames[key.toLowerCase()];
     return name
         ? Effect.succeed(name)
         : Effect.fail(invalid(`--${flag} ${key}: unknown metric, expected lcp, inp, cls or long-task`));
 };
-const parseBudgets = (raw) => Effect.forEach(raw ? raw.split(',') : [], (entry) => {
+const parseThresholds = (raw) => Effect.forEach(raw ? raw.split(',') : [], (entry) => {
     const [key = '', value = ''] = entry.split('=');
-    return Effect.all([decodeVitalName('budget', key), decodeNumber('budget', value, rules.budget, entry)]);
-}).pipe(Effect.map((entries) => ({ ...defaultBudgets, ...Object.fromEntries(entries) })));
+    return Effect.all([decodeVitalName('threshold', key), decodeNumber('threshold', value, rules.threshold, entry)]);
+}).pipe(Effect.map((entries) => ({ ...defaultThresholds, ...Object.fromEntries(entries) })));
 export const getOptions = Effect.fnUntraced(function* (args) {
     const values = yield* getParsedArguments(args).pipe(Effect.mapError((error) => invalid(error.message)));
     const { url, widths, checks } = values;
@@ -50,7 +50,7 @@ export const getOptions = Effect.fnUntraced(function* (args) {
         timeout: yield* decodeNumber('timeout', values.timeout, rules.duration),
         runs: yield* decodeNumber('runs', values.runs ?? '3', rules.runs),
         throttle: values.throttle,
-        budgets: yield* parseBudgets(values.budget),
+        thresholds: yield* parseThresholds(values.threshold),
         excluded: yield* Effect.forEach(values.exclude ? values.exclude.split(',') : [], (key) => decodeVitalName('exclude', key)),
         recordVideo: values.record,
         headers: hasHeaders ? headers : null,

@@ -29,7 +29,7 @@ A behaviour change in a contract needs a test that goes red without it.
 
 ## Tests
 
-- A test earns its run time by guarding behaviour this repo owns: output formatting, consent hiding, `verify.*` measurements, budgets. A test whose assertions would only go red if Playwright or Chromium broke is a finding.
+- A test earns its run time by guarding behaviour this repo owns: output formatting, consent hiding, `verify.*` measurements, thresholds. A test whose assertions would only go red if Playwright or Chromium broke is a finding.
 
 ## Comments
 

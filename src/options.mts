@@ -3,7 +3,7 @@ import { ChecksNotFound, InvalidOptions } from './errors.mts';
 import type { VitalName } from './types.mts';
 import { getParsedArguments, getParsedHeaders } from './utils.ts';
 
-export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--output-file <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--budget <metric=value,...>] [--exclude <metric,...>] [--record] [--header <name: value>]... [--ignore-https-errors]`;
+export const usage = `Usage: node record.mjs --url <url> --widths <390,1280> --checks <checks.js> [--wait-for <selector>] [--output-file <dir>] [--json <file>] [--height <px>] [--timeout <ms>] [--runs <n>] [--throttle] [--threshold <metric=value,...>] [--exclude <metric,...>] [--record] [--header <name: value>]... [--ignore-https-errors]`;
 
 export interface ContextOptions {
   readonly extraHTTPHeaders?: Record<string, string>;
@@ -21,7 +21,7 @@ export interface Options {
   readonly timeout: number;
   readonly runs: number;
   readonly throttle: boolean;
-  readonly budgets: Readonly<Record<VitalName, number>>;
+  readonly thresholds: Readonly<Record<VitalName, number>>;
   readonly excluded: readonly VitalName[];
   readonly recordVideo: boolean;
   readonly headers: Readonly<Record<string, string>> | null;
@@ -34,7 +34,7 @@ const rules = {
   runs: ['a whole number of at least 1', Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThan(0))],
   pixels: ['a whole number above 0', Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThan(0))],
   duration: ['a number above 0', Schema.FiniteFromString.check(Schema.isGreaterThan(0))],
-  budget: ['a number of 0 or more', Schema.FiniteFromString.check(Schema.isGreaterThanOrEqualTo(0))]
+  threshold: ['a number of 0 or more', Schema.FiniteFromString.check(Schema.isGreaterThanOrEqualTo(0))]
 } as const;
 
 const decodeNumber = (flag: string, raw: string, [rule, schema]: (typeof rules)[keyof typeof rules], shown = raw) =>
@@ -46,7 +46,7 @@ const vitalNames: Readonly<Record<string, VitalName>> = {
   cls: 'CLS',
   'long-task': 'Long task'
 };
-const defaultBudgets: Readonly<Record<VitalName, number>> = { LCP: 2500, INP: 200, CLS: 0.1, 'Long task': 200 };
+const defaultThresholds: Readonly<Record<VitalName, number>> = { LCP: 2500, INP: 200, CLS: 0.1, 'Long task': 200 };
 
 const decodeVitalName = (flag: string, key: string) => {
   const name = vitalNames[key.toLowerCase()];
@@ -55,11 +55,11 @@ const decodeVitalName = (flag: string, key: string) => {
     : Effect.fail(invalid(`--${flag} ${key}: unknown metric, expected lcp, inp, cls or long-task`));
 };
 
-const parseBudgets = (raw: string | undefined) =>
+const parseThresholds = (raw: string | undefined) =>
   Effect.forEach(raw ? raw.split(',') : [], (entry) => {
     const [key = '', value = ''] = entry.split('=');
-    return Effect.all([decodeVitalName('budget', key), decodeNumber('budget', value, rules.budget, entry)]);
-  }).pipe(Effect.map((entries) => ({ ...defaultBudgets, ...Object.fromEntries(entries) })));
+    return Effect.all([decodeVitalName('threshold', key), decodeNumber('threshold', value, rules.threshold, entry)]);
+  }).pipe(Effect.map((entries) => ({ ...defaultThresholds, ...Object.fromEntries(entries) })));
 
 export const getOptions = Effect.fnUntraced(function* (args: readonly string[]) {
   const values = yield* getParsedArguments(args).pipe(Effect.mapError((error) => invalid(error.message)));
@@ -85,7 +85,7 @@ export const getOptions = Effect.fnUntraced(function* (args: readonly string[]) 
     timeout: yield* decodeNumber('timeout', values.timeout, rules.duration),
     runs: yield* decodeNumber('runs', values.runs ?? '3', rules.runs),
     throttle: values.throttle,
-    budgets: yield* parseBudgets(values.budget),
+    thresholds: yield* parseThresholds(values.threshold),
     excluded: yield* Effect.forEach(values.exclude ? values.exclude.split(',') : [], (key) =>
       decodeVitalName('exclude', key)
     ),

@@ -50,8 +50,8 @@ const sourceSuffix = (run, name) => {
     const source = name === 'LCP' || name === 'Long task' ? run[`${name} source`] : undefined;
     return source ? ` · ${source}` : '';
 };
-export const summarizeVitals = (runs, { budgets, excluded: excludedNames = [], recordVideo }) => Object.entries(budgets).map(([name, budget]) => {
-    const budgetText = name === 'CLS' ? `≤${budget}` : `≤${budget}ms`;
+export const summarizeVitals = (runs, { thresholds, excluded: excludedNames = [], recordVideo }) => Object.entries(thresholds).map(([name, threshold]) => {
+    const thresholdText = name === 'CLS' ? `≤${threshold}` : `≤${threshold}ms`;
     const excluded = excludedNames.includes(name);
     const [onlyRun] = runs;
     if (!recordVideo && runs.length === 1 && onlyRun) {
@@ -68,7 +68,7 @@ export const summarizeVitals = (runs, { budgets, excluded: excludedNames = [], r
             };
         }
         const shown = measured ? format(name, value) : 'Unavailable';
-        const detail = `1 run · budget ${budgetText}`;
+        const detail = `1 run · threshold ${thresholdText}`;
         return {
             name,
             status: measured ? 'measured' : 'unavailable',
@@ -92,21 +92,21 @@ export const summarizeVitals = (runs, { budgets, excluded: excludedNames = [], r
             name,
             status: 'unavailable',
             pass: false,
-            text: `${name} unavailable in ${runs.length - measured.length}/${runs.length} runs ${budgetText} ❌`
+            text: `${name} unavailable in ${runs.length - measured.length}/${runs.length} runs ${thresholdText} ❌`
         };
     }
     const mid = median(measured);
     const worst = Math.max(...measured);
-    const pass = mid <= budget;
+    const pass = mid <= threshold;
     const typical = runs.reduce((closest, run) => Math.abs(run[name] - mid) < Math.abs(closest[name] - mid) ? run : closest);
     return {
         name,
         status: 'measured',
         median: mid,
         worst,
-        budget,
+        threshold,
         pass,
-        text: `${name} ${format(name, mid)} median / ${format(name, worst)} worst ${budgetText} ${pass ? '✅' : '❌'}${sourceSuffix(typical, name)}`
+        text: `${name} ${format(name, mid)} median / ${format(name, worst)} worst ${thresholdText} ${pass ? '✅' : '❌'}${sourceSuffix(typical, name)}`
     };
 });
 export const summarizeTimings = (runs) => {

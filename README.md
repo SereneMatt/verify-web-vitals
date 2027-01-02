@@ -70,19 +70,18 @@ npx --yes github:SereneMatt/verify-web-vitals#v0.2.0 \
 - `--throttle` emulates Lighthouse's mobile network and CPU.
 - `--wait-for` must match an element on the page, or the run waits and fails.
 
-With one benchmark run and no `--record` (a dry run), vitals show no ✅ or ❌. Only checks set the exit code. Drop `--runs 1` (3 runs) or add `--record` to apply budgets and require all applicable vitals.
+With one benchmark run and no `--record` (a dry run), vitals show no ✅ or ❌. Only checks set the exit code. Drop `--runs 1` (3 runs) or add `--record` to apply thresholds and require all applicable vitals.
 
 ## Core Web Vitals
 
-| Metric | Good (default budget) |
-| ------ | --------------------- |
-| LCP    | ≤ 2500 ms             |
-| INP    | ≤ 200 ms              |
-| CLS    | ≤ 0.1                 |
+Override the maximum median that passes for a metric with `--threshold lcp=2500,cls=0.1`. Metrics you omit keep their defaults.
 
-| Metric    | Good (default budget) |
-| --------- | --------------------- |
-| Long task | ≤ 200 ms              |
+| Metric    | Default threshold |
+| --------- | ----------------- |
+| LCP       | ≤ 2500 ms         |
+| INP       | ≤ 200 ms          |
+| CLS       | ≤ 0.1             |
+| Long task | ≤ 200 ms          |
 
 It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming), load included, so it catches hydration and third-party script work that no interaction overlaps. The 200 ms default matches INP's "good" threshold: a task that long delays any input that lands during it past that threshold.
 
