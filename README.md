@@ -87,7 +87,7 @@ It is the longest [Long Animation Frame](https://developer.mozilla.org/en-US/doc
 
 The LCP line identifies the element and its resource URL when available, followed by TTFB, load delay, load time and render delay from the run closest to the median.
 
-Without `--record`, a run prints each check's measured value and saves `<out>/<width>px.png`. Add `--record` to save `<out>/<width>px.webm` instead.
+Without `--record`, a run prints each check's measured value and saves `<width>px.png`. Add `--record` to save `<width>px.webm` instead. Set the directory with `--output-file <dir>` (default: `output`).
 
 To read a frame back from a recording:
 

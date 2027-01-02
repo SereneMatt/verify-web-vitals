@@ -40,6 +40,7 @@ describe('getOptions', () => {
         '--budget-inp=1',
         '--budget-cls=1',
         '--budget-long-task=1',
+        '--hide-consent',
         '--inp-not-applicable',
         '--no-video',
         '--reuse-benchmark',

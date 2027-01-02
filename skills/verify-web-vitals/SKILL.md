@@ -44,7 +44,7 @@ For a layout-shift criterion, use `verify.layoutShifts(root)`. `performance.getE
 npx --yes github:SereneMatt/verify-web-vitals#v0.2.0 --url <url> --widths 390,719,720,1440 --checks <checks.js> --wait-for '<selector>' --runs 1
 ```
 
-It also saves `<out>/<width>px.png`, taken at the end of the journey, even when the journey fails.
+It also saves `<width>px.png` in the directory set by `--output-file` (default: `output`), taken at the end of the journey even when the journey fails.
 
 Every check prints its `detail` next to its ✅ or ❌.
 
@@ -74,7 +74,7 @@ Report each video path, the per-width results with measured values, the vitals m
 | -------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--url`, `--widths`, `--checks`  | required                                 | Page, comma-separated widths, checks file                                                                                                                                                            |
 | `--wait-for <selector>`          | none                                     | Wait until the element is in the DOM before injecting                                                                                                                                                |
-| `--output-file <dir>`            | `output`                                 | Where `<width>px.webm` goes                                                                                                                                                                          |
+| `--output-file <dir>`            | `output`                                 | Directory for screenshots and videos                                                                                                                                                                 |
 | `--json <file>`                  | none                                     | Also write the report as JSON: `recordedAt`, `pass`, and per width its conditions line, checks, vitals (median, worst, threshold) and timings (median, worst). Written whether or not the run passes |
 | `--height <px>`                  | `900`                                    | Viewport and video height                                                                                                                                                                            |
 | `--timeout <ms>`                 | `60000`                                  | Per run; a journey that never finishes fails that run                                                                                                                                                |
@@ -82,6 +82,6 @@ Report each video path, the per-width results with measured values, the vitals m
 | `--throttle`                     | off                                      | Clean runs only: Lighthouse's mobile preset (CPU 4×, 562.5ms latency, 1474.56/675 Kbps)                                                                                                              |
 | `--threshold <metric=value,...>` | `lcp=2500,inp=200,cls=0.1,long-task=200` | Maximum passing median in ms (`cls` is a score); listed metrics override, the rest keep their defaults. Use the criterion's own when it is stricter                                                  |
 | `--exclude <metric,...>`         | none                                     | Explicitly exclude metrics that do not apply to the journey, such as `inp` for a passive one; other missing metrics still fail                                                                       |
-| `--record`                       | off                                      | Record `<out>/<width>px.webm`; without it, saves `<out>/<width>px.png`                                                                                                                               |
+| `--record`                       | off                                      | Record `<width>px.webm` instead of saving `<width>px.png`                                                                                                                                            |
 | `--header 'name: value'`         | none                                     | Request header on every request, repeatable (Playwright `extraHTTPHeaders`). The conditions line names the header, never its value                                                                   |
 | `--ignore-https-errors`          | off                                      | Accept self-signed and otherwise invalid certificates, for local HTTPS                                                                                                                               |
